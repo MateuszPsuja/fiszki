@@ -8,7 +8,7 @@ import type { QuizMode } from '../../core/services/quiz.service';
 import { SubjectService } from '../../core/services/subject.service';
 import type { DeckSize } from '../../core/services/subject.service';
 import { SpeechService } from '../../core/services/speech.service';
-import { SoundService } from '../../core/services/sound.service';
+import { SoundService, FEEDBACK_SOUND_DELAY_MS } from '../../core/services/sound.service';
 import { UserService } from '../../core/services/user.service';
 import { getWordSvg, hasWordSvg, getWordFlag } from '../../core/data/subjects.data';
 import type { VocabularyWord } from '../../core/models/subject.model';
@@ -150,6 +150,13 @@ export default class QuizComponent implements OnInit, OnDestroy {
   /** Set once the deck has actually started, so we don't restart it on every data change. */
   private quizStarted = false;
 
+  /**
+   * Pending timers for the answer-feedback sequence (advance to next word).
+   * Tracked so ngOnDestroy() can cancel them - otherwise a queued callback would
+   * poke the service after this component is gone.
+   */
+  private pendingTimers: number[] = [];
+
   constructor() {
     // The word data arrives via a dynamic import, which can resolve AFTER this
     // component's ngOnInit (e.g. on a direct visit to /quiz/:userId/:subjectId).
@@ -205,6 +212,22 @@ export default class QuizComponent implements OnInit, OnDestroy {
     this.quizService.stopTimer();
     this.speechService.cancel();
     this.soundService.dispose();
+    this.clearPendingTimers();
+  }
+
+  /** Cancel every queued feedback timer (called on teardown and before a new answer). */
+  private clearPendingTimers(): void {
+    this.pendingTimers.forEach(id => clearTimeout(id));
+    this.pendingTimers = [];
+  }
+
+  /** setTimeout that is cancelled automatically when the component is destroyed. */
+  private later(callback: () => void, delayMs: number): void {
+    const id = window.setTimeout(() => {
+      this.pendingTimers = this.pendingTimers.filter(t => t !== id);
+      callback();
+    }, delayMs);
+    this.pendingTimers.push(id);
   }
 
   selectMode(mode: QuizMode): void {
@@ -260,29 +283,63 @@ export default class QuizComponent implements OnInit, OnDestroy {
     const mode = this.mode();
     if (!mode) return;
 
+    // Drop any sequence left over from a previous word before starting a new one.
+    this.clearPendingTimers();
+
     this.isChecking.set(true);
     const isCorrect = this.quizService.checkAnswer(answer, mode);
+    const word = this.currentWord();
 
     if (isCorrect) {
       this.feedback.set('correct');
       // Always pronounce the ENGLISH name, in both directions: hearing the target
-      // language is what makes an EN->PL answer stick too.
-      const word = this.currentWord();
-      if (word) void this.speechService.speak(word.english[0], 'en-US');
-      setTimeout(() => { this.quizService.handleCorrectAnswer(); this.resetForNextWord(); }, 2000);
+      // language is what makes an EN->PL answer stick too. The happy chime follows
+      // the speech so it never talks over the word being learned.
+      const speakText = word ? word.english[0] : '';
+      void this.speakThenFeedback(speakText, 'en-US', () => {
+        if (word) this.quizService.handleCorrectAnswer();
+        this.resetForNextWord();
+      }, () => this.soundService.playCorrect());
     } else {
       this.feedback.set('incorrect');
-      const word = this.currentWord();
-      // Buzz first, then speak the correct answer once it has finished - SpeechService
-      // cancels any pending utterance, so overlapping them would cut the speech off.
-      void this.soundService.playWrong().then(() => {
-        if (!word) return;
-        const speakText = mode === 'pl-en' ? word.english[0] : word.polish;
-        const lang = mode === 'pl-en' ? 'en-US' : 'pl-PL';
-        void this.speechService.speak(speakText, lang);
-      });
-      setTimeout(() => { this.quizService.handleWrongAnswer(); this.resetForNextWord(); }, 4000);
+      // Speak the correct answer first - SpeechService cancels any pending
+      // utterance, so overlapping speech and sound would cut one of them off. The
+      // error cue lands FEEDBACK_SOUND_DELAY_MS after the speech has finished.
+      const speakText = !word ? '' : mode === 'pl-en' ? word.english[0] : word.polish;
+      const lang = mode === 'pl-en' ? 'en-US' : 'pl-PL';
+      void this.speakThenFeedback(speakText, lang, () => {
+        if (word) this.quizService.handleWrongAnswer();
+        this.resetForNextWord();
+      }, () => this.soundService.playWrong());
     }
+  }
+
+  /**
+   * Speak [text], wait FEEDBACK_SOUND_DELAY_MS once it has finished, play the cue
+   * returned by [playCue], then run [onDone]. Keeping the whole chain in one place
+   * means both answer paths advance exactly when their audio ends instead of on a
+   * hardcoded timer that could cut the sound off.
+   */
+  private speakThenFeedback(
+    text: string,
+    lang: 'en-US' | 'pl-PL',
+    onDone: () => void,
+    playCue: () => Promise<void>,
+  ): Promise<void> {
+    const cue = () => {
+      // The cue resolves once it has finished playing; advance after that.
+      return playCue().then(onDone);
+    };
+
+    if (!text) {
+      // Nothing to pronounce (no word data): still give the sound its beat.
+      this.later(() => void cue(), FEEDBACK_SOUND_DELAY_MS);
+      return Promise.resolve();
+    }
+
+    return this.speechService.speak(text, lang).then(() => {
+      this.later(() => void cue(), FEEDBACK_SOUND_DELAY_MS);
+    });
   }
 
   private resetForNextWord(): void {

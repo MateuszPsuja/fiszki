@@ -5,6 +5,9 @@ import { Injectable } from '@angular/core';
  * Coordinates with LipSyncService from angular-avatar-player for synchronized
  * mouth animation during speech.
  */
+/** Upper bound for how long we wait for an utterance to finish before giving up. */
+const SPEECH_SAFETY_TIMEOUT_MS = 15000;
+
 @Injectable({ providedIn: 'root' })
 export class SpeechService {
   private synth = window.speechSynthesis;
@@ -39,8 +42,20 @@ export class SpeechService {
                      ?? voices.find(v => v.lang.startsWith(langPrefix));
       if (preferred) utterance.voice = preferred;
 
-      utterance.onend = () => resolve();
-      utterance.onerror = () => resolve(); // Resolve even on error to not block UI
+      // Callers chain feedback sounds off this promise, so it must always settle:
+      // Chrome does not reliably fire onend for long or cancelled utterances.
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(safety);
+        resolve();
+      };
+
+      const safety = setTimeout(finish, SPEECH_SAFETY_TIMEOUT_MS);
+
+      utterance.onend = finish;
+      utterance.onerror = finish; // Resolve even on error to not block UI
 
       this.synth.speak(utterance);
     });
