@@ -1,6 +1,8 @@
 import { Injectable, signal } from '@angular/core';
 import type { VocabularyWord } from '../models/subject.model';
 
+export type QuizMode = 'pl-en' | 'en-pl';
+
 export interface QuizState {
   words: VocabularyWord[];
   currentIndex: number;
@@ -21,13 +23,29 @@ export class QuizService {
     isComplete: false,
   });
 
+  /** Direction chosen by the player. Owned here (not in a component) so it survives navigation. */
+  private readonly _mode = signal<QuizMode | null>(null);
+  readonly mode = this._mode.asReadonly();
+
+  /** Size of the deck when the quiz started - needed for scoring, since `words` shrinks as you answer. */
+  private totalWords = 0;
+
+  /** Ids of words answered correctly at least once during this run. */
+  private readonly masteredIds = new Set<string>();
+
   readonly state = this._state.asReadonly();
   readonly currentWord = signal<VocabularyWord | null>(null);
   readonly progress = signal({ completed: 0, total: 0, mistakes: 0 });
   readonly elapsedTime = signal('00:00');
 
+  setMode(mode: QuizMode): void {
+    this._mode.set(mode);
+  }
+
   startQuiz(words: VocabularyWord[]): void {
     const shuffled = this.shuffleArray([...words]);
+    this.totalWords = shuffled.length;
+    this.masteredIds.clear();
 
     this._state.set({
       words: shuffled,
@@ -82,7 +100,7 @@ export class QuizService {
     return this.elapsedTime();
   }
 
-  checkAnswer(userAnswer: string, mode: 'pl-en' | 'en-pl'): boolean {
+  checkAnswer(userAnswer: string, mode: QuizMode): boolean {
     const word = this.currentWord();
     if (!word) return false;
 
@@ -100,6 +118,10 @@ export class QuizService {
 
   handleCorrectAnswer(): void {
     const state = this._state();
+    // Remember the word as mastered before it leaves the pool.
+    const answered = state.words[state.currentIndex];
+    if (answered) this.masteredIds.add(answered.id);
+
     // Remove word from pool (it's been mastered)
     const newWords = [...state.words];
     newWords.splice(state.currentIndex, 1);
@@ -145,17 +167,15 @@ export class QuizService {
   }
 
   calculateScore(): number {
-    const state = this._state();
-    const totalWords = state.words.length + (state.words.length === 0 ? 0 : 1); // approximate
-    const maxMistakes = Math.max(totalWords * 2, 1);
-    return Math.max(0, Math.round((1 - state.mistakesCount / maxMistakes) * 100));
+    // Score against the ORIGINAL deck size. `state.words` is the remaining pool and
+    // shrinks on every correct answer, so using it here made the score collapse to ~0%.
+    const maxMistakes = Math.max(this.totalWords * 2, 1);
+    return Math.max(0, Math.round((1 - this._state().mistakesCount / maxMistakes) * 100));
   }
 
   getCompletedWordIds(): string[] {
-    // Words that were never missed are "completed"
-    // This is a simplification - in reality we'd track per-word errors
-    const state = this._state();
-    return state.words.map(w => w.id);
+    // Words answered correctly at least once during this run.
+    return [...this.masteredIds];
   }
 
   private normalizeString(str: string): string {
@@ -181,6 +201,8 @@ export class QuizService {
 
   reset(): void {
     this.stopTimer();
+    this.totalWords = 0;
+    this.masteredIds.clear();
     this._state.set({
       words: [],
       currentIndex: 0,

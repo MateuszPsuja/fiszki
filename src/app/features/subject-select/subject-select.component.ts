@@ -1,4 +1,4 @@
-import { Component, signal, inject } from '@angular/core';
+import { Component, signal, inject, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, ActivatedRoute } from '@angular/router';
 import { SubjectService } from '../../core/services/subject.service';
@@ -74,20 +74,11 @@ export default class SubjectSelectComponent {
   readonly subjects = signal<Subject[]>([]);
 
   constructor() {
-    this.loadSubjects();
-  }
-
-  private loadSubjects(): void {
-    // Retry until subjects are loaded (dynamic import)
-    const checkLoaded = () => {
+    // React to the lazily-loaded data instead of polling for it.
+    effect(() => {
       const subs = this.subjectService.getSubjects();
-      if (subs.length > 0) {
-        this.subjects.set(subs);
-      } else {
-        setTimeout(checkLoaded, 100);
-      }
-    };
-    checkLoaded();
+      if (subs.length > 0) this.subjects.set(subs);
+    });
   }
 
   selectSubject(subject: Subject): void {

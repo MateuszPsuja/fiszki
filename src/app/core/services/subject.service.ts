@@ -1,9 +1,12 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, computed, signal } from '@angular/core';
 import type { Subject, VocabularyWord } from '../models/subject.model';
 
 @Injectable({ providedIn: 'root' })
 export class SubjectService {
   private readonly subjects = signal<Subject[]>([]);
+
+  /** True once the lazily-imported word data has arrived. */
+  readonly loaded = computed(() => this.subjects().length > 0);
 
   constructor() {
     this.loadSubjects();

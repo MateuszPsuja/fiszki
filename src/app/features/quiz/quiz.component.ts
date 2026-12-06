@@ -1,11 +1,14 @@
-import { Component, signal, inject, OnInit, OnDestroy } from '@angular/core';
+import { Component, signal, inject, computed, effect, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { DomSanitizer } from '@angular/platform-browser';
+import type { SafeHtml } from '@angular/platform-browser';
 import { Router, ActivatedRoute } from '@angular/router';
 import { QuizService } from '../../core/services/quiz.service';
+import type { QuizMode } from '../../core/services/quiz.service';
 import { SubjectService } from '../../core/services/subject.service';
 import { SpeechService } from '../../core/services/speech.service';
 import { UserService } from '../../core/services/user.service';
-import { getWordSvg } from '../../core/data/subjects.data';
+import { getWordSvg, hasWordSvg } from '../../core/data/subjects.data';
 import type { VocabularyWord } from '../../core/models/subject.model';
 
 @Component({
@@ -14,39 +17,81 @@ import type { VocabularyWord } from '../../core/models/subject.model';
   template: `
     <div class="min-h-screen bg-gradient-to-br from-violet-100 via-purple-50 to-amber-50 p-4">
       <div class="max-w-2xl mx-auto">
-        <header class="flex justify-between items-center py-4 mb-4">
-          <button (click)="goBack()" class="text-gray-600 hover:text-gray-800">Wróć</button>
-          <span class="font-bold text-violet-600">{{ modeLabel() }}</span>
-          <div class="font-mono text-lg font-bold text-violet-600">{{ elapsedTime() }}</div>
-        </header>
-        <div class="mb-6">
-          <div class="h-4 bg-gray-200 rounded-full overflow-hidden">
-            <div class="h-full bg-gradient-to-r from-violet-500 to-purple-600 transition-all duration-500" [style.width.%]="progressPercent()"></div>
+
+        @if (mode() === null) {
+          <!-- Step 1: choose the learning direction -->
+          <header class="text-center py-8">
+            <h1 class="text-3xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent mb-2">
+              Wybierz kierunek nauki
+            </h1>
+            <p class="text-gray-600">Test z {{ totalWords() }} słówkami</p>
+          </header>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
+            <button (click)="selectMode('pl-en')"
+                    class="bg-white rounded-3xl p-8 shadow-xl border-4 transition-all hover:-translate-y-1"
+                    [class.border-violet-500]="mode() === 'pl-en'"
+                    [class.border-transparent]="mode() !== 'pl-en'">
+              <div class="text-4xl mb-3">🇵🇱 → 🇬🇧</div>
+              <div class="font-bold text-lg text-gray-800">Polski → Angielski</div>
+            </button>
+
+            <button (click)="selectMode('en-pl')"
+                    class="bg-white rounded-3xl p-8 shadow-xl border-4 transition-all hover:-translate-y-1"
+                    [class.border-violet-500]="mode() === 'en-pl'"
+                    [class.border-transparent]="mode() !== 'en-pl'">
+              <div class="text-4xl mb-3">🇬🇧 → 🇵🇱</div>
+              <div class="font-bold text-lg text-gray-800">Angielski → Polski</div>
+            </button>
           </div>
-          <p class="text-center text-sm text-gray-600 mt-1">{{ progress().completed }} / {{ progress().total }}</p>
-        </div>
-        @if (currentWord(); as word) {
-          <div class="bg-white rounded-3xl p-8 shadow-xl">
-            <div class="w-40 h-40 mx-auto mb-6 bg-gray-50 rounded-2xl flex items-center justify-center" [innerHTML]="getSvg(word.svgId)"></div>
-            <div class="text-center mb-6">
-              <p class="text-sm text-gray-500 mb-1">{{ modeLabel() }}</p>
-              <h2 class="text-3xl font-bold text-gray-800">{{ displayedWord() }}</h2>
-            </div>
-            <div class="space-y-4">
-              <input type="text" [value]="userAnswer()" (input)="onInput($event)" (keyup.enter)="checkAnswer()" [disabled]="isChecking()" placeholder="Wpisz tłumaczenie..." class="w-full px-4 py-3 border-2 rounded-xl text-lg focus:outline-none transition-colors" autofocus />
-              <button (click)="checkAnswer()" [disabled]="isChecking() || !userAnswer().trim()" class="w-full py-3 bg-gradient-to-r from-violet-500 to-purple-600 text-white rounded-xl font-bold disabled:opacity-50 hover:shadow-lg transition-all">Sprawdź</button>
-              @if (feedback()) {
-                <div class="p-4 rounded-xl text-center font-medium" [class.bg-green-100]="feedback() === 'correct'" [class.text-green-700]="feedback() === 'correct'" [class.bg-red-100]="feedback() === 'incorrect'" [class.text-red-700]="feedback() === 'incorrect'">
-                  @if (feedback() === 'correct') { Świetnie! } @else { Błąd: <strong>{{ correctAnswer() }}</strong> }
-                </div>
-              }
-            </div>
-          </div>
+
+          <button (click)="startQuiz()" [disabled]="mode() === null"
+                  class="w-full py-4 bg-gradient-to-r from-violet-500 to-purple-600 text-white rounded-2xl font-bold text-lg disabled:opacity-50 hover:shadow-xl transition-all">
+            {{ mode() === null ? 'Wybierz tryb nauki' : 'Rozpocznij test ▶' }}
+          </button>
+
         } @else {
-          <div class="bg-white rounded-3xl p-12 shadow-xl text-center">
-            <div class="animate-spin w-12 h-12 border-4 border-violet-500 border-t-transparent rounded-full mx-auto mb-4"></div>
-            <p class="text-gray-600">Ładowanie...</p>
+          <!-- Step 2: the quiz itself -->
+          <header class="flex justify-between items-center py-4 mb-4 gap-2">
+            <button (click)="goBack()" class="text-gray-600 hover:text-gray-800 shrink-0">Wróć</button>
+            <span class="font-bold text-violet-600 text-center leading-tight">
+              {{ modeFlags() }}<br class="sm:hidden" />
+              <span class="hidden sm:inline"> </span>{{ modeLabel() }}
+            </span>
+            <div class="font-mono text-lg font-bold text-violet-600 shrink-0">{{ elapsedTime() }}</div>
+          </header>
+          <div class="mb-6">
+            <div class="h-4 bg-gray-200 rounded-full overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-violet-500 to-purple-600 transition-all duration-500" [style.width.%]="progressPercent()"></div>
+            </div>
+            <p class="text-center text-sm text-gray-600 mt-1">{{ progress().completed }} / {{ progress().total }}</p>
           </div>
+          @if (currentWord(); as word) {
+            <div class="bg-white rounded-3xl p-8 shadow-xl">
+              <!-- Picture is shown only when this word actually has an illustration -->
+              @if (hasPicture(word)) {
+                <div class="w-40 h-40 mx-auto mb-6 bg-gray-50 rounded-2xl flex items-center justify-center" [innerHTML]="svgFor(word)"></div>
+              }
+              <div class="text-center mb-6">
+                <p class="text-sm text-gray-500 mb-1">{{ modeLabel() }}</p>
+                <h2 class="text-3xl font-bold text-gray-800">{{ displayedWord() }}</h2>
+              </div>
+              <div class="space-y-4">
+                <input type="text" [value]="userAnswer()" (input)="onInput($event)" (keyup.enter)="checkAnswer()" [disabled]="isChecking()" placeholder="{{ answerPlaceholder() }}" class="w-full px-4 py-3 border-2 rounded-xl text-lg focus:outline-none transition-colors" autofocus />
+                <button (click)="checkAnswer()" [disabled]="isChecking() || !userAnswer().trim()" class="w-full py-3 bg-gradient-to-r from-violet-500 to-purple-600 text-white rounded-xl font-bold disabled:opacity-50 hover:shadow-lg transition-all">Sprawdź</button>
+                @if (feedback()) {
+                  <div class="p-4 rounded-xl text-center font-medium" [class.bg-green-100]="feedback() === 'correct'" [class.text-green-700]="feedback() === 'correct'" [class.bg-red-100]="feedback() === 'incorrect'" [class.text-red-700]="feedback() === 'incorrect'">
+                    @if (feedback() === 'correct') { Świetnie! } @else { Błąd: <strong>{{ correctAnswer() }}</strong> }
+                  </div>
+                }
+              </div>
+            </div>
+          } @else {
+            <div class="bg-white rounded-3xl p-12 shadow-xl text-center">
+              <div class="animate-spin w-12 h-12 border-4 border-violet-500 border-t-transparent rounded-full mx-auto mb-4"></div>
+              <p class="text-gray-600">Ładowanie...</p>
+            </div>
+          }
         }
       </div>
     </div>
@@ -59,6 +104,7 @@ export default class QuizComponent implements OnInit, OnDestroy {
   private userService = inject(UserService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
+  private sanitizer = inject(DomSanitizer);
 
   readonly currentWord = signal<VocabularyWord | null>(null);
   readonly progress = signal({ completed: 0, total: 0, mistakes: 0 });
@@ -68,30 +114,108 @@ export default class QuizComponent implements OnInit, OnDestroy {
   readonly isChecking = signal(false);
   readonly displayedWord = signal('');
   readonly correctAnswer = signal('');
-  readonly modeLabel = signal('PL-EN');
 
-  private mode: 'pl-en' | 'en-pl' = 'pl-en';
+  /** Null until the player picks a direction - drives the mode-selection screen. */
+  readonly mode = signal<QuizMode | null>(null);
+
+  readonly totalWords = computed(() => this.subjectService.getWordsForSubject(this.subjectId).length);
+
+  /** Full, human-readable direction - matches the wording on the mode-selection buttons. */
+  readonly modeLabel = computed(() => {
+    const m = this.mode();
+    if (m === 'pl-en') return 'Polski → Angielski';
+    if (m === 'en-pl') return 'Angielski → Polski';
+    return '';
+  });
+
+  /** Compact flag badge for the header, e.g. "🇵🇱 → 🇬🇧". */
+  readonly modeFlags = computed(() => {
+    const m = this.mode();
+    if (m === 'pl-en') return '🇵🇱 → 🇬🇧';
+    if (m === 'en-pl') return '🇬🇧 → 🇵🇱';
+    return '';
+  });
+
+  readonly answerPlaceholder = computed(() =>
+    this.mode() === 'en-pl' ? 'Wpisz tłumaczenie po polsku...' : 'Wpisz tłumaczenie po angielsku...',
+  );
+
   private subjectId = '';
   private userId = '';
-  private updateInterval: ReturnType<typeof setInterval> | null = null;
+
+  /** Set once the deck has actually started, so we don't restart it on every data change. */
+  private quizStarted = false;
+
+  constructor() {
+    // The word data arrives via a dynamic import, which can resolve AFTER this
+    // component's ngOnInit (e.g. on a direct visit to /quiz/:userId/:subjectId).
+    // Watching the signal means we start as soon as it lands instead of racing it.
+    effect(() => {
+      if (!this.subjectService.loaded()) return;
+      if (this.quizStarted) return;
+
+      const mode = this.mode();
+      if (mode === null) return;
+
+      this.beginQuiz();
+    });
+  }
 
   ngOnInit(): void {
     this.userId = this.route.snapshot.paramMap.get('userId') ?? '';
     this.subjectId = this.route.snapshot.paramMap.get('subjectId') ?? '';
-    this.mode = Math.random() > 0.5 ? 'pl-en' : 'en-pl';
-    this.modeLabel.set(this.mode === 'pl-en' ? 'PL-EN' : 'EN-PL');
 
-    const words = this.subjectService.getWordsForSubject(this.subjectId);
-    if (words.length > 0) {
-      this.quizService.startQuiz(words);
-      this.setupSubscriptions();
+    // Mirror the service state so a re-entered quiz keeps its chosen direction.
+    const existing = this.quizService.mode();
+    if (existing) {
+      this.mode.set(existing);
+      // If data is already loaded, beginQuiz() runs here; otherwise the effect above does it.
     }
   }
 
   ngOnDestroy(): void {
     this.quizService.stopTimer();
     this.speechService.cancel();
-    if (this.updateInterval) clearInterval(this.updateInterval);
+  }
+
+  selectMode(mode: QuizMode): void {
+    this.mode.set(mode);
+    this.quizService.setMode(mode);
+  }
+
+  startQuiz(): void {
+    if (this.mode() === null) return;
+    this.beginQuiz();
+  }
+
+  private beginQuiz(): void {
+    const words = this.subjectService.getWordsForSubject(this.subjectId);
+    if (words.length === 0) return;
+
+    this.quizStarted = true;
+    this.quizService.startQuiz(words);
+    this.syncFromService();
+  }
+
+  /** Pull the current word/progress/timer out of the service into component signals. */
+  private syncFromService(): void {
+    const word = this.quizService.currentWord();
+    this.currentWord.set(word);
+    this.progress.set(this.quizService.progress());
+    this.elapsedTime.set(this.quizService.getElapsedTime());
+
+    if (word) {
+      if (this.mode() === 'pl-en') {
+        this.displayedWord.set(word.polish);
+        this.correctAnswer.set(word.english.join(' / '));
+      } else {
+        const randomIdx = Math.floor(Math.random() * word.english.length);
+        this.displayedWord.set(word.english[randomIdx]);
+        this.correctAnswer.set(word.polish);
+      }
+    }
+
+    if (this.quizService.state().isComplete) this.finishQuiz();
   }
 
   onInput(event: Event): void {
@@ -99,37 +223,16 @@ export default class QuizComponent implements OnInit, OnDestroy {
     this.userAnswer.set(target.value);
   }
 
-  private setupSubscriptions(): void {
-    const updateWord = () => {
-      const word = this.quizService.currentWord();
-      this.currentWord.set(word);
-      if (word) {
-        if (this.mode === 'pl-en') {
-          this.displayedWord.set(word.polish);
-          this.correctAnswer.set(word.english.join(' / '));
-        } else {
-          const randomIdx = Math.floor(Math.random() * word.english.length);
-          this.displayedWord.set(word.english[randomIdx]);
-          this.correctAnswer.set(word.polish);
-        }
-      }
-      if (this.quizService.state().isComplete) this.finishQuiz();
-    };
-
-    this.updateInterval = setInterval(() => {
-      updateWord();
-      this.progress.set(this.quizService.progress());
-      this.elapsedTime.set(this.quizService.getElapsedTime());
-    }, 100);
-  }
-
   checkAnswer(): void {
     if (this.isChecking()) return;
     const answer = this.userAnswer().trim();
     if (!answer) return;
 
+    const mode = this.mode();
+    if (!mode) return;
+
     this.isChecking.set(true);
-    const isCorrect = this.quizService.checkAnswer(answer, this.mode);
+    const isCorrect = this.quizService.checkAnswer(answer, mode);
 
     if (isCorrect) {
       this.feedback.set('correct');
@@ -140,8 +243,8 @@ export default class QuizComponent implements OnInit, OnDestroy {
       this.feedback.set('incorrect');
       const word = this.currentWord();
       if (word) {
-        const speakText = this.mode === 'pl-en' ? word.english[0] : word.polish;
-        const lang = this.mode === 'pl-en' ? 'en-US' : 'pl-PL';
+        const speakText = mode === 'pl-en' ? word.english[0] : word.polish;
+        const lang = mode === 'pl-en' ? 'en-US' : 'pl-PL';
         this.speechService.speak(speakText, lang);
       }
       setTimeout(() => { this.quizService.handleWrongAnswer(); this.resetForNextWord(); }, 4000);
@@ -152,15 +255,20 @@ export default class QuizComponent implements OnInit, OnDestroy {
     this.userAnswer.set('');
     this.feedback.set(null);
     this.isChecking.set(false);
+    // Re-read the service immediately instead of waiting for a polling tick.
+    setTimeout(() => this.syncFromService(), 0);
   }
 
   private finishQuiz(): void {
-    if (this.updateInterval) clearInterval(this.updateInterval);
+    const mode = this.mode();
+    if (!mode) return;
+
+    this.quizService.stopTimer();
     const score = this.quizService.calculateScore();
     const time = this.quizService.getElapsedTime();
     const completedWords = this.quizService.getCompletedWordIds();
 
-    this.userService.saveQuizResult(this.userId, this.subjectId, score, this.quizService.state().mistakesCount, time, this.mode, completedWords);
+    this.userService.saveQuizResult(this.userId, this.subjectId, score, this.quizService.state().mistakesCount, time, mode, completedWords);
     this.router.navigate(['/summary', this.userId, this.subjectId], { state: { score, time, mistakes: this.quizService.state().mistakesCount } });
   }
 
@@ -169,7 +277,21 @@ export default class QuizComponent implements OnInit, OnDestroy {
     this.router.navigate(['/subjects', this.userId]);
   }
 
-  getSvg(svgId: string): string { return getWordSvg(svgId); }
+  hasPicture(word: VocabularyWord): boolean { return hasWordSvg(word.svgId); }
+
+  /**
+   * Returns a trusted SVG string for [innerHTML].
+   *
+   * Angular's default sanitization strips the SVG namespace, which makes the
+   * browser treat <svg> as an unknown HTML element and render nothing. The
+   * illustrations are static strings from our own data file (never user input),
+   * so bypassing sanitization here is safe and makes them actually display.
+   */
+  svgFor(word: VocabularyWord): SafeHtml {
+    const svg = getWordSvg(word.svgId);
+    if (!svg) return '';
+    return this.sanitizer.bypassSecurityTrustHtml(svg);
+  }
 
   progressPercent(): number {
     const p = this.progress();

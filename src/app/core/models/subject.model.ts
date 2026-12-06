@@ -4,7 +4,7 @@ export interface VocabularyWord {
   id: string;
   polish: string;
   english: string[];
-  svgId: string; // key to look up inline SVG illustration
+  svgId?: string; // key to look up inline SVG illustration (optional - quiz hides the picture when absent)
   category: string;
 }
 
