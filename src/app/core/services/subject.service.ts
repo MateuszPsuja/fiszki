@@ -1,5 +1,15 @@
 import { Injectable, computed, signal } from '@angular/core';
-import type { Subject, VocabularyWord } from '../models/subject.model';
+import type { Subject, VocabularyWord, WordLevel } from '../models/subject.model';
+
+/** How many words a session should cover - chosen on the "how much?" screen. */
+export type DeckSize = 'small' | 'medium' | 'large';
+
+/** Words per deck size. `large` always means "everything available". */
+const DECK_SIZES: Record<DeckSize, number> = {
+  small: 10,
+  medium: 25,
+  large: Number.MAX_SAFE_INTEGER,
+};
 
 @Injectable({ providedIn: 'root' })
 export class SubjectService {
@@ -31,4 +41,54 @@ export class SubjectService {
     const subject = this.getSubjectById(subjectId);
     return subject?.words ?? [];
   }
+
+  /**
+   * True when a subject is worth asking about deck size.
+   *
+   * Only subjects that actually span difficulty levels benefit from the choice -
+   * for the rest we skip the screen and go straight to the quiz, so nothing that
+   * worked before changes behaviour.
+   */
+  hasLevels(subjectId: string): boolean {
+    const words = this.getWordsForSubject(subjectId);
+    return new Set(words.map(w => w.level ?? 'easy')).size > 1;
+  }
+
+  /** How many words each deck size would yield for a subject. */
+  getDeckOptions(subjectId: string): Array<{ size: DeckSize; count: number }> {
+    const words = this.getWordsForSubject(subjectId);
+    return (Object.keys(DECK_SIZES) as DeckSize[]).map(size => ({
+      size,
+      count: Math.min(this.buildDeck(words, size).length, words.length),
+    }));
+  }
+
+  /**
+   * Build the deck for a session.
+   *
+   * Words are taken easiest-first and never exceed the requested size, so a
+   * "small" deck is always the beginner subset rather than an arbitrary slice.
+   */
+  buildDeck(words: VocabularyWord[], size: DeckSize): VocabularyWord[] {
+    const limit = DECK_SIZES[size];
+    if (words.length <= limit) return [...words];
+
+    const rank: Record<WordLevel, number> = { easy: 0, medium: 1, hard: 2 };
+    // Stable sort by difficulty keeps the original order inside each level.
+    const sorted = words
+      .map((word, index) => ({ word, index }))
+      .sort((a, b) => rank[a.word.level ?? 'easy'] - rank[b.word.level ?? 'easy'] || a.index - b.index);
+
+    return sorted.slice(0, limit).map(entry => entry.word);
+  }
+
+  /** Convenience wrapper: subject + deck size in one call. */
+  getDeckForSubject(subjectId: string, size: DeckSize = 'large'): VocabularyWord[] {
+    return this.buildDeck(this.getWordsForSubject(subjectId), size);
+  }
+}
+
+/** Test-only helper: build a word without touching the real data file. */
+export function makeWord(id: string, level?: WordLevel): VocabularyWord {
+  return { id, polish: id, english: [id], category: 'test', level };
 }

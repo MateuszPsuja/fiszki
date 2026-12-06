@@ -11,6 +11,10 @@ export const routes: Routes = [
     loadComponent: () => import('./features/subject-select/subject-select.component'),
   },
   {
+    path: 'deck/:userId/:subjectId',
+    loadComponent: () => import('./features/deck-select/deck-select.component'),
+  },
+  {
     path: 'quiz/:userId/:subjectId',
     loadComponent: () => import('./features/quiz/quiz.component'),
   },

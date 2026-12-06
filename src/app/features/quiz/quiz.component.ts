@@ -6,7 +6,9 @@ import { Router, ActivatedRoute } from '@angular/router';
 import { QuizService } from '../../core/services/quiz.service';
 import type { QuizMode } from '../../core/services/quiz.service';
 import { SubjectService } from '../../core/services/subject.service';
+import type { DeckSize } from '../../core/services/subject.service';
 import { SpeechService } from '../../core/services/speech.service';
+import { SoundService } from '../../core/services/sound.service';
 import { UserService } from '../../core/services/user.service';
 import { getWordSvg, hasWordSvg, getWordFlag } from '../../core/data/subjects.data';
 import type { VocabularyWord } from '../../core/models/subject.model';
@@ -55,8 +57,7 @@ import type { VocabularyWord } from '../../core/models/subject.model';
           <header class="flex justify-between items-center py-4 mb-4 gap-2">
             <button (click)="goBack()" class="text-gray-600 hover:text-gray-800 shrink-0">Wróć</button>
             <span class="font-bold text-violet-600 text-center leading-tight">
-              {{ modeFlags() }}<br class="sm:hidden" />
-              <span class="hidden sm:inline"> </span>{{ modeLabel() }}
+              {{ modeDisplay() }}
             </span>
             <div class="font-mono text-lg font-bold text-violet-600 shrink-0">{{ elapsedTime() }}</div>
           </header>
@@ -77,7 +78,7 @@ import type { VocabularyWord } from '../../core/models/subject.model';
                 <div class="text-7xl text-center mb-4 leading-none" role="img" aria-label="{{ word.polish }}">{{ fl }}</div>
               }
               <div class="text-center mb-6">
-                <p class="text-sm text-gray-500 mb-1">{{ modeLabel() }}</p>
+                <p class="text-sm text-gray-500 mb-1">{{ modeDisplay() }}</p>
                 <h2 class="text-3xl font-bold text-gray-800">{{ displayedWord() }}</h2>
               </div>
               <div class="space-y-4">
@@ -105,6 +106,7 @@ export default class QuizComponent implements OnInit, OnDestroy {
   private quizService = inject(QuizService);
   private subjectService = inject(SubjectService);
   private speechService = inject(SpeechService);
+  private soundService = inject(SoundService);
   private userService = inject(UserService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
@@ -122,21 +124,19 @@ export default class QuizComponent implements OnInit, OnDestroy {
   /** Null until the player picks a direction - drives the mode-selection screen. */
   readonly mode = signal<QuizMode | null>(null);
 
-  readonly totalWords = computed(() => this.subjectService.getWordsForSubject(this.subjectId).length);
+  readonly totalWords = computed(() => this.subjectService.getDeckForSubject(this.subjectId, this.deckSize()).length);
 
-  /** Full, human-readable direction - matches the wording on the mode-selection buttons. */
-  readonly modeLabel = computed(() => {
-    const m = this.mode();
-    if (m === 'pl-en') return 'Polski → Angielski';
-    if (m === 'en-pl') return 'Angielski → Polski';
-    return '';
-  });
+  /**
+   * Deck size picked on the previous screen. Anything unrecognised (or absent)
+   * falls back to 'large', which is the old "use every word" behaviour.
+   */
+  private deckSize = signal<DeckSize>('large');
 
-  /** Compact flag badge for the header, e.g. "🇵🇱 → 🇬🇧". */
-  readonly modeFlags = computed(() => {
+  /** Direction shown in the header, pairing each flag with its language name. */
+  readonly modeDisplay = computed(() => {
     const m = this.mode();
-    if (m === 'pl-en') return '🇵🇱 → 🇬🇧';
-    if (m === 'en-pl') return '🇬🇧 → 🇵🇱';
+    if (m === 'pl-en') return '🇵🇱 Polski → 🇬🇧 Angielski';
+    if (m === 'en-pl') return '🇬🇧 Angielski → 🇵🇱 Polski';
     return '';
   });
 
@@ -169,6 +169,13 @@ export default class QuizComponent implements OnInit, OnDestroy {
     this.userId = this.route.snapshot.paramMap.get('userId') ?? '';
     this.subjectId = this.route.snapshot.paramMap.get('subjectId') ?? '';
 
+    // Honour the deck size chosen on /deck/:userId/:subjectId. A bad or missing
+    // value simply leaves the 'large' default in place.
+    const size = this.route.snapshot.queryParamMap.get('size');
+    if (size === 'small' || size === 'medium' || size === 'large') {
+      this.deckSize.set(size);
+    }
+
     // Mirror the service state so a re-entered quiz keeps its chosen direction.
     const existing = this.quizService.mode();
     if (existing) {
@@ -180,6 +187,7 @@ export default class QuizComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.quizService.stopTimer();
     this.speechService.cancel();
+    this.soundService.dispose();
   }
 
   selectMode(mode: QuizMode): void {
@@ -193,7 +201,7 @@ export default class QuizComponent implements OnInit, OnDestroy {
   }
 
   private beginQuiz(): void {
-    const words = this.subjectService.getWordsForSubject(this.subjectId);
+    const words = this.subjectService.getDeckForSubject(this.subjectId, this.deckSize());
     if (words.length === 0) return;
 
     this.quizStarted = true;
@@ -240,17 +248,22 @@ export default class QuizComponent implements OnInit, OnDestroy {
 
     if (isCorrect) {
       this.feedback.set('correct');
+      // Always pronounce the ENGLISH name, in both directions: hearing the target
+      // language is what makes an EN->PL answer stick too.
       const word = this.currentWord();
-      if (word) this.speechService.speak(word.english[0], 'en-US');
+      if (word) void this.speechService.speak(word.english[0], 'en-US');
       setTimeout(() => { this.quizService.handleCorrectAnswer(); this.resetForNextWord(); }, 2000);
     } else {
       this.feedback.set('incorrect');
       const word = this.currentWord();
-      if (word) {
+      // Buzz first, then speak the correct answer once it has finished - SpeechService
+      // cancels any pending utterance, so overlapping them would cut the speech off.
+      void this.soundService.playWrong().then(() => {
+        if (!word) return;
         const speakText = mode === 'pl-en' ? word.english[0] : word.polish;
         const lang = mode === 'pl-en' ? 'en-US' : 'pl-PL';
-        this.speechService.speak(speakText, lang);
-      }
+        void this.speechService.speak(speakText, lang);
+      });
       setTimeout(() => { this.quizService.handleWrongAnswer(); this.resetForNextWord(); }, 4000);
     }
   }

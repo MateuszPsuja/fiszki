@@ -83,9 +83,12 @@ export default class SubjectSelectComponent {
 
   selectSubject(subject: Subject): void {
     const userId = this.route.snapshot.paramMap.get('userId');
-    if (userId) {
-      this.router.navigate(['/quiz', userId, subject.id]);
-    }
+    if (!userId) return;
+
+    // Subjects that span difficulty levels get the "how many words?" step first.
+    // Everything else goes straight to the quiz, exactly as before.
+    const target = this.subjectService.hasLevels(subject.id) ? 'deck' : 'quiz';
+    this.router.navigate([`/${target}`, userId, subject.id]);
   }
 
   goBack(): void {
