@@ -16,11 +16,22 @@ export class UserService {
   constructor(private storage: StorageService) {
     this.loadUsers();
     this.loadActiveUser();
+    this.loadStats();
   }
 
   private loadUsers(): void {
     const users = this.storage.getItem<UserProfile[]>(this.USERS_KEY, []);
     this.users.set(users);
+  }
+
+  /**
+   * Restores quiz statistics from localStorage. Without this the `allStats`
+   * signal stayed empty on every page load, so the leaderboard always showed
+   * zero scores even though results were being saved under STATS_KEY.
+   */
+  private loadStats(): void {
+    const stats = this.storage.getItem<Record<string, UserStats>>(this.STATS_KEY, {});
+    this.allStats.set(stats);
   }
 
   private loadActiveUser(): void {
@@ -132,7 +143,9 @@ export class UserService {
 
         const scores = Object.values(stats.subjectScores);
         const bestScore = scores.length > 0 ? Math.max(...scores.map(s => s.bestScore)) : 0;
-        const totalQuizzes = stats.history.length;
+        // Sum of attempts per subject: `history` is capped at the last 20 entries,
+        // so using its length would undercount quizzes played.
+        const totalQuizzes = scores.reduce((sum, s) => sum + (s.totalAttempts ?? 0), 0);
 
         return { user, bestScore, totalQuizzes };
       })

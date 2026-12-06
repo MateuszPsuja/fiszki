@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { UserService } from '../../core/services/user.service';
@@ -64,7 +64,8 @@ export default class LeaderboardComponent {
   private userService = inject(UserService);
   private router = inject(Router);
 
-  readonly leaderboard = signal(this.userService.getLeaderboard());
+  /** Reactive so the board refreshes whenever stats change (e.g. after a quiz). */
+  readonly leaderboard = computed(() => this.userService.getLeaderboard());
 
   goBack(): void {
     this.router.navigate(['/users']);
