@@ -1,4 +1,4 @@
-import { Component, signal, inject, computed, effect, OnInit, OnDestroy } from '@angular/core';
+import { Component, signal, inject, computed, effect, OnInit, OnDestroy, ElementRef, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DomSanitizer } from '@angular/platform-browser';
 import type { SafeHtml } from '@angular/platform-browser';
@@ -82,7 +82,7 @@ import type { VocabularyWord } from '../../core/models/subject.model';
                 <h2 class="text-3xl font-bold text-gray-800">{{ displayedWord() }}</h2>
               </div>
               <div class="space-y-4">
-                <input type="text" [value]="userAnswer()" (input)="onInput($event)" (keyup.enter)="checkAnswer()" [disabled]="isChecking()" placeholder="{{ answerPlaceholder() }}" class="w-full px-4 py-3 border-2 rounded-xl text-lg focus:outline-none transition-colors" autofocus />
+                <input #answerInput type="text" [value]="userAnswer()" (input)="onInput($event)" (keyup.enter)="checkAnswer()" [disabled]="isChecking()" placeholder="{{ answerPlaceholder() }}" class="w-full px-4 py-3 border-2 rounded-xl text-lg focus:outline-none transition-colors" autofocus />
                 <button (click)="checkAnswer()" [disabled]="isChecking() || !userAnswer().trim()" class="w-full py-3 bg-gradient-to-r from-violet-500 to-purple-600 text-white rounded-xl font-bold disabled:opacity-50 hover:shadow-lg transition-all">Sprawdź</button>
                 @if (feedback()) {
                   <div class="p-4 rounded-xl text-center font-medium" [class.bg-green-100]="feedback() === 'correct'" [class.text-green-700]="feedback() === 'correct'" [class.bg-red-100]="feedback() === 'incorrect'" [class.text-red-700]="feedback() === 'incorrect'">
@@ -111,6 +111,9 @@ export default class QuizComponent implements OnInit, OnDestroy {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private sanitizer = inject(DomSanitizer);
+
+  /** The answer field. Kept focused for the whole quiz so typing never breaks off. */
+  private readonly answerInput = viewChild<ElementRef<HTMLInputElement>>('answerInput');
 
   readonly currentWord = signal<VocabularyWord | null>(null);
   readonly progress = signal({ completed: 0, total: 0, mistakes: 0 });
@@ -175,12 +178,15 @@ export default class QuizComponent implements OnInit, OnDestroy {
     // progress and elapsedTime were only copied once at quiz start (and after
     // each answer), so the progress bar and clock appeared frozen. The effect
     // re-runs whenever any of these service signals change - no polling needed.
+    //
+    // NOTE: this effect must not write a signal it also reads. syncFromService()
+    // already copies `progress`, so writing it here too made Angular treat the
+    // effect as self-invalidating and drop the update - which is what froze the
+    // bar at 0/N after every answer. Only the word swap happens here; progress
+    // and the clock are owned by syncFromService().
     effect(() => {
       const word = this.quizService.currentWord();
       if (!word) return; // No active quiz (before start / after reset): nothing to mirror.
-
-      this.progress.set(this.quizService.progress());
-      this.elapsedTime.set(this.quizService.getElapsedTime());
 
       // While feedback is showing, keep the answered word on screen - swapping it
       // now would flicker the card mid-feedback. resetForNextWord() syncs after.
@@ -230,6 +236,16 @@ export default class QuizComponent implements OnInit, OnDestroy {
     this.pendingTimers.push(id);
   }
 
+  /**
+   * Put the caret back in the answer field. The input is disabled while feedback
+   * plays, which makes the browser drop focus - without this the next question
+   * would appear with no focused field and typing would go nowhere. Runs on the
+   * next animation frame so it happens after Angular has re-rendered the new word.
+   */
+  private focusAnswer(): void {
+    requestAnimationFrame(() => this.answerInput()?.nativeElement.focus());
+  }
+
   selectMode(mode: QuizMode): void {
     this.mode.set(mode);
     this.quizService.setMode(mode);
@@ -247,6 +263,9 @@ export default class QuizComponent implements OnInit, OnDestroy {
     this.quizStarted = true;
     this.quizService.startQuiz(words);
     this.syncFromService();
+    // autofocus only fires on the very first render of a page; grab focus here so
+    // the field is ready to type in as soon as the first question appears.
+    this.focusAnswer();
   }
 
   /** Pull the current word/progress/timer out of the service into component signals. */
@@ -347,7 +366,10 @@ export default class QuizComponent implements OnInit, OnDestroy {
     this.feedback.set(null);
     this.isChecking.set(false);
     // Re-read the service immediately instead of waiting for a polling tick.
-    setTimeout(() => this.syncFromService(), 0);
+    setTimeout(() => {
+      this.syncFromService();
+      this.focusAnswer();
+    }, 0);
   }
 
   private finishQuiz(): void {
