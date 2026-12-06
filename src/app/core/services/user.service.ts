@@ -1,0 +1,141 @@
+import { Injectable, signal, computed } from '@angular/core';
+import type { AvatarConfig } from 'avatar-workspace/src/libs/avatar-player/src/index';
+import type { UserProfile, UserStats, QuizHistoryEntry, SubjectScore } from '../models/user.model';
+import { StorageService } from './storage.service';
+
+@Injectable({ providedIn: 'root' })
+export class UserService {
+  private readonly USERS_KEY = 'users';
+  private readonly STATS_KEY = 'user-stats';
+  private readonly ACTIVE_USER_KEY = 'active-user';
+
+  readonly users = signal<UserProfile[]>([]);
+  readonly activeUser = signal<UserProfile | null>(null);
+  readonly allStats = signal<Record<string, UserStats>>({});
+
+  constructor(private storage: StorageService) {
+    this.loadUsers();
+    this.loadActiveUser();
+  }
+
+  private loadUsers(): void {
+    const users = this.storage.getItem<UserProfile[]>(this.USERS_KEY, []);
+    this.users.set(users);
+  }
+
+  private loadActiveUser(): void {
+    const activeId = this.storage.getItem<string | null>(this.ACTIVE_USER_KEY, null);
+    if (activeId) {
+      const user = this.users().find(u => u.id === activeId) ?? null;
+      this.activeUser.set(user);
+    }
+  }
+
+  private saveUsers(): void {
+    this.storage.setItem(this.USERS_KEY, this.users());
+  }
+
+  createUser(name: string, avatarConfig: AvatarConfig): UserProfile {
+    const user: UserProfile = {
+      id: crypto.randomUUID(),
+      name,
+      avatarConfig,
+      createdAt: new Date().toISOString(),
+    };
+    this.users.update(users => [...users, user]);
+    this.saveUsers();
+    this.setActiveUser(user);
+    return user;
+  }
+
+  updateUser(id: string, updates: Partial<UserProfile>): void {
+    this.users.update(users =>
+      users.map(u => u.id === id ? { ...u, ...updates } : u)
+    );
+    this.saveUsers();
+    if (this.activeUser()?.id === id) {
+      const updated = this.users().find(u => u.id === id);
+      if (updated) this.activeUser.set(updated);
+    }
+  }
+
+  deleteUser(id: string): void {
+    this.users.update(users => users.filter(u => u.id !== id));
+    this.saveUsers();
+    if (this.activeUser()?.id === id) {
+      this.setActiveUser(null);
+    }
+  }
+
+  setActiveUser(user: UserProfile | null): void {
+    this.activeUser.set(user);
+    this.storage.setItem(this.ACTIVE_USER_KEY, user?.id ?? null);
+  }
+
+  getUserStats(userId: string): UserStats {
+    const all = this.allStats();
+    return all[userId] ?? {
+      userId,
+      subjectScores: {},
+      history: [],
+    };
+  }
+
+  saveQuizResult(
+    userId: string,
+    subjectId: string,
+    score: number,
+    mistakes: number,
+    time: string,
+    mode: 'pl-en' | 'en-pl',
+    completedWords: string[],
+  ): void {
+    const all = { ...this.allStats() };
+    const stats = all[userId] ?? { userId, subjectScores: {}, history: [] };
+
+    // Update subject score
+    const existingScore = stats.subjectScores[subjectId];
+    const newScore: SubjectScore = {
+      subjectId,
+      completedWords: [...new Set([...(existingScore?.completedWords ?? []), ...completedWords])],
+      bestScore: Math.max(existingScore?.bestScore ?? 0, score),
+      totalAttempts: (existingScore?.totalAttempts ?? 0) + 1,
+    };
+
+    // Add to history (keep last 20)
+    const entry: QuizHistoryEntry = {
+      date: new Date().toLocaleDateString('pl-PL') + ' ' +
+            new Date().toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }),
+      score,
+      mistakes,
+      time,
+      mode,
+      subjectId,
+    };
+
+    all[userId] = {
+      ...stats,
+      subjectScores: { ...stats.subjectScores, [subjectId]: newScore },
+      history: [entry, ...stats.history].slice(0, 20),
+    };
+
+    this.allStats.set(all);
+    this.storage.setItem(this.STATS_KEY, all);
+  }
+
+  getLeaderboard(): Array<{ user: UserProfile; bestScore: number; totalQuizzes: number }> {
+    const all = this.allStats();
+    return this.users()
+      .map(user => {
+        const stats = all[user.id];
+        if (!stats) return { user, bestScore: 0, totalQuizzes: 0 };
+
+        const scores = Object.values(stats.subjectScores);
+        const bestScore = scores.length > 0 ? Math.max(...scores.map(s => s.bestScore)) : 0;
+        const totalQuizzes = stats.history.length;
+
+        return { user, bestScore, totalQuizzes };
+      })
+      .sort((a, b) => b.bestScore - a.bestScore || b.totalQuizzes - a.totalQuizzes);
+  }
+}

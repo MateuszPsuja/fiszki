@@ -1,0 +1,19 @@
+export type SubjectDifficulty = 'beginner' | 'intermediate' | 'advanced';
+
+export interface VocabularyWord {
+  id: string;
+  polish: string;
+  english: string[];
+  svgId: string; // key to look up inline SVG illustration
+  category: string;
+}
+
+export interface Subject {
+  id: string;
+  namePl: string;
+  nameEn: string;
+  icon: string; // emoji
+  color: string; // Tailwind gradient classes
+  difficulty: SubjectDifficulty;
+  words: VocabularyWord[];
+}
