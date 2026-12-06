@@ -5,6 +5,7 @@ export interface VocabularyWord {
   polish: string;
   english: string[];
   svgId?: string; // key to look up inline SVG illustration (optional - quiz hides the picture when absent)
+  flag?: string; // emoji flag of the country this word belongs to (optional)
   category: string;
 }
 

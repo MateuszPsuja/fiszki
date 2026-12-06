@@ -1,4 +1,4 @@
-import type { Subject } from '../models/subject.model';
+import type { Subject, VocabularyWord } from '../models/subject.model';
 
 // SVG illustrations for vocabulary words - simple, kid-friendly inline SVGs.
 // Every word in SUBJECTS below has a matching entry here, so no question ever
@@ -139,4 +139,122 @@ export const SUBJECTS: Subject[] = [
       { id: 'f9', polish: 'ciasto', english: ['cake'], svgId: 'cake', category: 'food' },
     ],
   },
+  {
+    // Migrated from kraje.html (allWords) - countries and their citizens.
+    id: 'countries',
+    namePl: 'Kraje i obywatele',
+    nameEn: 'Countries & Citizens',
+    icon: '🌍',
+    color: 'from-emerald-500 to-teal-500',
+    difficulty: 'intermediate',
+    words: [
+      // --- Kraje / countries -------------------------------------------
+      { id: 'k1', polish: 'Chiny', english: ['China'], flag: '🇨🇳', category: 'countries' },
+      { id: 'k2', polish: 'Włochy', english: ['Italy'], flag: '🇮🇹', category: 'countries' },
+      { id: 'k3', polish: 'Rosja', english: ['Russia'], flag: '🇷🇺', category: 'countries' },
+      { id: 'k4', polish: 'Wielka Brytania', english: ['the UK'], flag: '🇬🇧', category: 'countries' },
+      { id: 'k5', polish: 'Meksyk', english: ['Mexico'], flag: '🇲🇽', category: 'countries' },
+      { id: 'k6', polish: 'Turcja', english: ['Turkey'], flag: '🇹🇷', category: 'countries' },
+      { id: 'k7', polish: 'Hiszpania', english: ['Spain'], flag: '🇪🇸', category: 'countries' },
+      { id: 'k8', polish: 'Francja', english: ['France'], flag: '🇫🇷', category: 'countries' },
+      { id: 'k9', polish: 'Polska', english: ['Poland'], flag: '🇵🇱', category: 'countries' },
+      { id: 'k10', polish: 'Rumunia', english: ['Romania'], flag: '🇷🇴', category: 'countries' },
+      { id: 'k11', polish: 'Grecja', english: ['Greece'], flag: '🇬🇷', category: 'countries' },
+      { id: 'k12', polish: 'Stany zjednoczone', english: ['the USA'], flag: '🇺🇸', category: 'countries' },
+      { id: 'k13', polish: 'Kanada', english: ['Canada'], flag: '🇨🇦', category: 'countries' },
+      { id: 'k14', polish: 'Portugalia', english: ['Portugal'], flag: '🇵🇹', category: 'countries' },
+      { id: 'k15', polish: 'Australia', english: ['Australia'], flag: '🇦🇺', category: 'countries' },
+      { id: 'k16', polish: 'Afryka Południowa', english: ['South Africa'], flag: '🇿🇦', category: 'countries' },
+      { id: 'k17', polish: 'Indie', english: ['India'], flag: '🇮🇳', category: 'countries' },
+      { id: 'k18', polish: 'Nowa Zelandia', english: ['New Zealand'], flag: '🇳🇿', category: 'countries' },
+      { id: 'k19', polish: 'Irlandia', english: ['Ireland'], flag: '🇮🇪', category: 'countries' },
+      { id: 'k20', polish: 'Brazylia', english: ['Brazil'], flag: '🇧🇷', category: 'countries' },
+      { id: 'k21', polish: 'Mozambik', english: ['Mozambique'], flag: '🇲🇿', category: 'countries' },
+
+      // --- Obywatele / citizens ----------------------------------------
+      // No own flag: a nationality is not a country. The quiz shows the flag of
+      // the matching country via getWordFlag() instead (see below).
+      { id: 'o1', polish: 'Chińczyk', english: ['Chinese'], category: 'citizens' },
+      { id: 'o2', polish: 'Włoch', english: ['Italian'], category: 'citizens' },
+      { id: 'o3', polish: 'Rosjanin', english: ['Russian'], category: 'citizens' },
+      { id: 'o4', polish: 'Brytyjczyk', english: ['British'], category: 'citizens' },
+      { id: 'o5', polish: 'Meksykanin', english: ['Mexican'], category: 'citizens' },
+      { id: 'o6', polish: 'Turek', english: ['Turkish'], category: 'citizens' },
+      { id: 'o7', polish: 'Hiszpan', english: ['Spanish'], category: 'citizens' },
+      { id: 'o8', polish: 'Francuz', english: ['French'], category: 'citizens' },
+      { id: 'o9', polish: 'Polak', english: ['Polish'], category: 'citizens' },
+      { id: 'o10', polish: 'Rumun', english: ['Romanian'], category: 'citizens' },
+      { id: 'o11', polish: 'Grek', english: ['Greek'], category: 'citizens' },
+      { id: 'o12', polish: 'Amerykanin', english: ['American'], category: 'citizens' },
+      { id: 'o13', polish: 'Kanadyjczyk', english: ['Canadian'], category: 'citizens' },
+      { id: 'o14', polish: 'Portugalczyk', english: ['Portuguese'], category: 'citizens' },
+      { id: 'o15', polish: 'Australijczyk', english: ['Australian'], category: 'citizens' },
+      { id: 'o16', polish: 'Afrykanin', english: ['South African'], category: 'citizens' },
+      // TODO(kraje.html): the source spells this "Hindus" - kept verbatim on purpose.
+      { id: 'o17', polish: 'Hindus', english: ['Indian'], category: 'citizens' },
+      { id: 'o18', polish: 'Nowozelandczyk', english: ['New Zealander'], category: 'citizens' },
+      { id: 'o19', polish: 'Irlandczyk', english: ['Irish'], category: 'citizens' },
+      { id: 'o20', polish: 'Brazylijczyk', english: ['Brazilian'], category: 'citizens' },
+      { id: 'o21', polish: 'Mozambijczyk', english: ['Mozambican'], category: 'citizens' },
+    ],
+  },
 ];
+
+/**
+ * Maps a citizen to the flag of its country, e.g. "Polak" -> 🇵🇱.
+ *
+ * Citizens carry no flag of their own, so we pair them with the country whose
+ * English name is the matching noun ("Poland"/"Polish", "the UK"/"British").
+ * The map is derived from SUBJECTS - a single source of truth, nothing duplicated.
+ */
+const CITIZEN_FLAGS: Record<string, string> = (() => {
+  const pairs: Array<[string, string]> = [
+    ['Chinese', 'China'],
+    ['Italian', 'Italy'],
+    ['Russian', 'Russia'],
+    ['British', 'the UK'],
+    ['Mexican', 'Mexico'],
+    ['Turkish', 'Turkey'],
+    ['Spanish', 'Spain'],
+    ['French', 'France'],
+    ['Polish', 'Poland'],
+    ['Romanian', 'Romania'],
+    ['Greek', 'Greece'],
+    ['American', 'the USA'],
+    ['Canadian', 'Canada'],
+    ['Portuguese', 'Portugal'],
+    ['Australian', 'Australia'],
+    ['South African', 'South Africa'],
+    ['Indian', 'India'],
+    ['New Zealander', 'New Zealand'],
+    ['Irish', 'Ireland'],
+    ['Brazilian', 'Brazil'],
+    ['Mozambican', 'Mozambique'],
+  ];
+
+  const map: Record<string, string> = {};
+  for (const subject of SUBJECTS) {
+    const byEnglish = new Map(subject.words.flatMap(w => w.english.map(e => [e, w] as const)));
+    for (const [citizenEn, countryEn] of pairs) {
+      const citizen = byEnglish.get(citizenEn);
+      const country = subject.words.find(w => w.english.includes(countryEn));
+      if (citizen && country?.flag) map[citizen.polish] = country.flag;
+    }
+  }
+  return map;
+})();
+
+/**
+ * Returns the emoji flag to show for a word, or `null` when there is none.
+ *
+ * Country words carry their own `flag`; citizens fall back to the flag of the
+ * country they belong to, so "Polak" shows 🇵🇱 too.
+ */
+export function getWordFlag(word: VocabularyWord): string | null {
+  return word.flag ?? CITIZEN_FLAGS[word.polish] ?? null;
+}
+
+/** True when a flag should be rendered for this word. */
+export function hasWordFlag(word: VocabularyWord): boolean {
+  return getWordFlag(word) !== null;
+}

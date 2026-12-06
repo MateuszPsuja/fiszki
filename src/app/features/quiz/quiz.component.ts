@@ -8,7 +8,7 @@ import type { QuizMode } from '../../core/services/quiz.service';
 import { SubjectService } from '../../core/services/subject.service';
 import { SpeechService } from '../../core/services/speech.service';
 import { UserService } from '../../core/services/user.service';
-import { getWordSvg, hasWordSvg } from '../../core/data/subjects.data';
+import { getWordSvg, hasWordSvg, getWordFlag } from '../../core/data/subjects.data';
 import type { VocabularyWord } from '../../core/models/subject.model';
 
 @Component({
@@ -71,6 +71,10 @@ import type { VocabularyWord } from '../../core/models/subject.model';
               <!-- Picture is shown only when this word actually has an illustration -->
               @if (hasPicture(word)) {
                 <div class="w-40 h-40 mx-auto mb-6 bg-gray-50 rounded-2xl flex items-center justify-center" [innerHTML]="svgFor(word)"></div>
+              }
+              <!-- Country flag: shown for countries, and for citizens via their country -->
+              @if (flagFor(word); as fl) {
+                <div class="text-7xl text-center mb-4 leading-none" role="img" aria-label="{{ word.polish }}">{{ fl }}</div>
               }
               <div class="text-center mb-6">
                 <p class="text-sm text-gray-500 mb-1">{{ modeLabel() }}</p>
@@ -278,6 +282,9 @@ export default class QuizComponent implements OnInit, OnDestroy {
   }
 
   hasPicture(word: VocabularyWord): boolean { return hasWordSvg(word.svgId); }
+
+  /** Emoji flag for the current word, or null when it has none. */
+  flagFor(word: VocabularyWord): string | null { return getWordFlag(word); }
 
   /**
    * Returns a trusted SVG string for [innerHTML].
