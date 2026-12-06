@@ -65,10 +65,12 @@ export class QuizService {
     const word = state.words[state.currentIndex] ?? null;
     this.currentWord.set(word);
 
-    const completed = state.words.length - (state.words.length - state.currentIndex);
+    // Progress is measured against the ORIGINAL deck size: `completed` counts the
+    // words mastered so far, while `total` stays fixed. Deriving it from the
+    // shrinking pool (as before) always produced completed === 0 and a frozen bar.
     this.progress.set({
-      completed,
-      total: state.words.length,
+      completed: this.masteredIds.size,
+      total: this.totalWords,
       mistakes: state.mistakesCount,
     });
   }
@@ -127,6 +129,9 @@ export class QuizService {
     newWords.splice(state.currentIndex, 1);
 
     this._state.update(s => ({ ...s, words: newWords }));
+    // Refresh progress right away - advanceToNext() may find an empty pool and
+    // return before calling updateCurrentWord(), which would leave the bar stale.
+    this.refreshProgress();
     this.advanceToNext();
   }
 
@@ -149,8 +154,18 @@ export class QuizService {
       mistakesCount: s.mistakesCount + 1,
     }));
 
-    this.progress.update(p => ({ ...p, mistakes: p.mistakes + 1 }));
+    this.refreshProgress();
     this.advanceToNext();
+  }
+
+  /** Re-publish the progress snapshot from current state (mastered count / deck size). */
+  private refreshProgress(): void {
+    const state = this._state();
+    this.progress.set({
+      completed: this.masteredIds.size,
+      total: this.totalWords,
+      mistakes: state.mistakesCount,
+    });
   }
 
   private advanceToNext(): void {

@@ -163,6 +163,23 @@ export default class QuizComponent implements OnInit, OnDestroy {
 
       this.beginQuiz();
     });
+
+    // Mirror the service's live state into the component signals. Without this,
+    // progress and elapsedTime were only copied once at quiz start (and after
+    // each answer), so the progress bar and clock appeared frozen. The effect
+    // re-runs whenever any of these service signals change - no polling needed.
+    effect(() => {
+      const word = this.quizService.currentWord();
+      if (!word) return; // No active quiz (before start / after reset): nothing to mirror.
+
+      this.progress.set(this.quizService.progress());
+      this.elapsedTime.set(this.quizService.getElapsedTime());
+
+      // While feedback is showing, keep the answered word on screen - swapping it
+      // now would flicker the card mid-feedback. resetForNextWord() syncs after.
+      if (this.isChecking()) return;
+      this.syncFromService();
+    });
   }
 
   ngOnInit(): void {
