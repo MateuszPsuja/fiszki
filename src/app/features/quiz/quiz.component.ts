@@ -54,12 +54,28 @@ import type { VocabularyWord } from '../../core/models/subject.model';
 
         } @else {
           <!-- Step 2: the quiz itself -->
-          <header class="flex justify-between items-center py-4 mb-4 gap-2">
-            <button (click)="goBack()" class="text-gray-600 hover:text-gray-800 shrink-0">Wróć</button>
-            <span class="font-bold text-violet-600 text-center leading-tight">
-              {{ modeDisplay() }}
-            </span>
-            <div class="font-mono text-lg font-bold text-violet-600 shrink-0">{{ elapsedTime() }}</div>
+          <header class="grid grid-cols-3 items-start gap-4 py-6 mb-4">
+            <!-- Left column: Back button -->
+            <div class="flex justify-start">
+              <button (click)="goBack()" class="text-gray-700 hover:text-gray-900 font-semibold text-sm">Wróć</button>
+            </div>
+
+            <!-- Center column: Quiz name and mode -->
+            <div class="flex flex-col items-center justify-start min-w-0">
+              @if (currentSubject(); as subject) {
+                <h1 class="font-bold text-violet-700 text-2xl truncate mb-2 leading-tight">
+                  {{ subject.icon }} {{ subject.namePl }}
+                </h1>
+              }
+              <span class="text-sm text-gray-600 font-medium">
+                {{ modeDisplay() }}
+              </span>
+            </div>
+
+            <!-- Right column: Timer -->
+            <div class="flex justify-end">
+              <div class="font-mono text-xl font-bold text-violet-600">{{ elapsedTime() }}</div>
+            </div>
           </header>
           <div class="mb-6">
             <div class="h-4 bg-gray-200 rounded-full overflow-hidden">
@@ -146,6 +162,12 @@ export default class QuizComponent implements OnInit, OnDestroy {
   readonly answerPlaceholder = computed(() =>
     this.mode() === 'en-pl' ? 'Wpisz tłumaczenie po polsku...' : 'Wpisz tłumaczenie po angielsku...',
   );
+
+  /** Current subject being quizzed - used to show its name in the header. */
+  readonly currentSubject = computed(() => {
+    if (!this.subjectId) return null;
+    return this.subjectService.getSubjectById(this.subjectId);
+  });
 
   private subjectId = '';
   private userId = '';
