@@ -60,6 +60,9 @@ describe('vocabulary deck sizes', () => {
     numbers: 10,
     animals: 40,
     food: 70,
+    home: 20,
+    school: 20,
+    travel: 20,
   };
 
   for (const [subjectId, size] of Object.entries(expectedSizes)) {
