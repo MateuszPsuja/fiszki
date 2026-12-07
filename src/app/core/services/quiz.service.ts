@@ -33,6 +33,13 @@ export class QuizService {
   /** Ids of words answered correctly at least once during this run. */
   private readonly masteredIds = new Set<string>();
 
+  /**
+   * Ids of words that were missed on their FIRST attempt, deduplicated: a word
+   * failed twice still counts as one failure. This is what the score is built
+   * from - see calculateScore().
+   */
+  private readonly wrongFirstTryIds = new Set<string>();
+
   readonly state = this._state.asReadonly();
   readonly currentWord = signal<VocabularyWord | null>(null);
   readonly progress = signal({ completed: 0, total: 0, mistakes: 0 });
@@ -46,6 +53,7 @@ export class QuizService {
     const shuffled = this.shuffleArray([...words]);
     this.totalWords = shuffled.length;
     this.masteredIds.clear();
+    this.wrongFirstTryIds.clear();
 
     this._state.set({
       words: shuffled,
@@ -139,6 +147,10 @@ export class QuizService {
     const state = this._state();
     const word = state.words[state.currentIndex];
 
+    // Record the miss for scoring - but only once per word, so a word that is
+    // re-queued and failed again does not double-count against the score.
+    if (word) this.wrongFirstTryIds.add(word.id);
+
     // Move word deeper in queue (not to the very end)
     const newWords = [...state.words];
     newWords.splice(state.currentIndex, 1);
@@ -182,10 +194,15 @@ export class QuizService {
   }
 
   calculateScore(): number {
-    // Score against the ORIGINAL deck size. `state.words` is the remaining pool and
-    // shrinks on every correct answer, so using it here made the score collapse to ~0%.
-    const maxMistakes = Math.max(this.totalWords * 2, 1);
-    return Math.max(0, Math.round((1 - this._state().mistakesCount / maxMistakes) * 100));
+    // Accuracy-based score: the share of deck words answered correctly on their
+    // FIRST try. The old formula divided mistakes by totalWords * 2, which kept
+    // scores pinned near 95% even when half the deck was missed (e.g. a 70-word
+    // food deck needed >140 mistakes to drop below 95%). Deduplicating misses
+    // per word means re-answering a previously-missed word neither inflates nor
+    // deflates the result - only distinct first-try failures count.
+    if (this.totalWords === 0) return 0;
+    const accuracy = 1 - this.wrongFirstTryIds.size / this.totalWords;
+    return Math.max(0, Math.min(100, Math.round(accuracy * 100)));
   }
 
   getCompletedWordIds(): string[] {
@@ -218,6 +235,7 @@ export class QuizService {
     this.stopTimer();
     this.totalWords = 0;
     this.masteredIds.clear();
+    this.wrongFirstTryIds.clear();
     this._state.set({
       words: [],
       currentIndex: 0,

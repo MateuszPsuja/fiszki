@@ -134,6 +134,18 @@ export class UserService {
     this.storage.setItem(this.STATS_KEY, all);
   }
 
+  /**
+   * Wipe every saved quiz result (scores, attempts and history) for ALL users,
+   * keeping the profiles themselves intact. Used by the leaderboard's reset
+   * button so inflated legacy scores can be cleared without touching localStorage
+   * by hand. The in-memory `allStats` signal is cleared too, so the board updates
+   * immediately instead of waiting for a reload.
+   */
+  resetStats(): void {
+    this.allStats.set({});
+    this.storage.removeItem(this.STATS_KEY);
+  }
+
   getLeaderboard(): Array<{ user: UserProfile; bestScore: number; totalQuizzes: number }> {
     const all = this.allStats();
     return this.users()

@@ -1,4 +1,4 @@
-import { Component, inject, computed } from '@angular/core';
+import { Component, inject, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { SvgAvatarComponent } from 'angular-avatar-player';
@@ -60,6 +60,26 @@ import { UserService } from '../../core/services/user.service';
         }
 
         <div class="text-center mt-8">
+          @if (confirmReset()) {
+            <!-- Two-step confirm: kids share this device, so an accidental tap on
+                 "wipe all scores" must not be irreversible. -->
+            <p class="text-sm text-red-600 font-medium mb-2">Wyczyścić wyniki wszystkich graczy?</p>
+            <div class="flex justify-center gap-3">
+              <button (click)="resetScores()" class="px-5 py-2 bg-red-500 text-white rounded-xl font-bold hover:bg-red-600 transition-colors">
+                Tak, wyczyść
+              </button>
+              <button (click)="confirmReset.set(false)" class="px-5 py-2 border-2 border-gray-300 rounded-xl font-medium text-gray-700 hover:bg-gray-50 transition-colors">
+                Anuluj
+              </button>
+            </div>
+          } @else {
+            <button (click)="confirmReset.set(true)" class="text-red-500 hover:text-red-700 font-medium text-sm">
+              🗑️ Zresetuj tablicę wyników
+            </button>
+          }
+        </div>
+
+        <div class="text-center mt-4">
           <button (click)="goBack()" class="text-violet-600 hover:text-violet-800 font-medium">
             ← Wróć
           </button>
@@ -74,6 +94,15 @@ export default class LeaderboardComponent {
 
   /** Reactive so the board refreshes whenever stats change (e.g. after a quiz). */
   readonly leaderboard = computed(() => this.userService.getLeaderboard());
+
+  /** Drives the two-step "wipe all scores" confirmation in the template. */
+  readonly confirmReset = signal(false);
+
+  /** Clear every saved result; the board recomputes from the emptied stats signal. */
+  resetScores(): void {
+    this.userService.resetStats();
+    this.confirmReset.set(false);
+  }
 
   goBack(): void {
     this.router.navigate(['/users']);
