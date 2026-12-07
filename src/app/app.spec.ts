@@ -14,10 +14,12 @@ describe('App', () => {
     expect(app).toBeTruthy();
   });
 
-  it('should render title', async () => {
+  it('should render the router outlet', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, fiszki-kids');
+    // The shell is only a <router-outlet>: every heading belongs to whichever
+    // routed page is active, so there is no h1 of its own to assert on.
+    expect(compiled.querySelector('router-outlet')).toBeTruthy();
   });
 });

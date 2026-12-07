@@ -1,12 +1,16 @@
 import { Component, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
+import { SvgAvatarComponent } from 'angular-avatar-player';
+import type { AvatarConfig } from 'angular-avatar-player';
 import { UserService } from '../../core/services/user.service';
 import type { UserProfile } from '../../core/models/user.model';
+import { defaultAvatarTraits } from '../../core/data/avatar-traits';
+import AvatarEditorComponent from './avatar-editor.component';
 
 @Component({
   selector: 'app-user-select',
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, SvgAvatarComponent, AvatarEditorComponent],
   template: `
     <div class="min-h-screen bg-gradient-to-br from-violet-100 via-purple-50 to-amber-50 p-4">
       <div class="max-w-4xl mx-auto">
@@ -26,8 +30,9 @@ import type { UserProfile } from '../../core/models/user.model';
                 (click)="selectUser(user)"
                 class="bg-white rounded-2xl p-4 shadow-lg hover:shadow-xl transition-all hover:-translate-y-1 border-2 border-transparent hover:border-violet-300"
               >
-                <div class="w-20 h-20 mx-auto mb-3 bg-gradient-to-br from-violet-100 to-purple-100 rounded-full flex items-center justify-center">
-                  <span class="text-3xl">{{ user.avatarConfig.gender === 'woman' ? '👧' : '👦' }}</span>
+                <div class="w-20 h-20 mx-auto mb-3 bg-gradient-to-br from-violet-100 to-purple-100 rounded-full flex items-center justify-center overflow-hidden">
+                  <!-- Unique prefix per profile: clip-path ids are resolved document-wide, so a shared one would make every avatar clip against the first. -->
+                  <app-svg-avatar [config]="user.avatarConfig" [idsPrefix]="'u-' + user.id" />
                 </div>
                 <p class="font-bold text-gray-800 truncate">{{ user.name }}</p>
               </button>
@@ -64,15 +69,14 @@ import type { UserProfile } from '../../core/models/user.model';
               />
             </div>
 
-            <!-- Avatar Preview -->
-            <div class="mb-4 p-4 bg-gradient-to-br from-violet-50 to-purple-50 rounded-2xl">
+            <!-- Avatar Editor -->
+            <div class="mb-4">
               <p class="text-center text-sm text-gray-600 mb-2">Twój awatar</p>
-              <div class="w-32 h-32 mx-auto">
-                <!-- Placeholder for avatar - will be replaced with actual AvatarPlayerComponent -->
-                <div class="w-full h-full bg-gradient-to-br from-violet-200 to-purple-200 rounded-full flex items-center justify-center">
-                  <span class="text-5xl">{{ tempAvatarGender() === 'woman' ? '👧' : '👦' }}</span>
-                </div>
-              </div>
+              <app-avatar-editor
+                [config]="draftAvatar()"
+                [idsPrefix]="'editor'"
+                (changed)="onAvatarChanged($event)"
+              />
             </div>
 
             <!-- Action Buttons -->
@@ -108,7 +112,18 @@ export default class UserSelectComponent {
   readonly users = signal<UserProfile[]>([]);
   readonly showCreateForm = signal(false);
   readonly newUserName = signal('');
-  readonly tempAvatarGender = signal<'man' | 'woman'>('man');
+
+  /**
+   * Avatar being designed for the profile about to be created.
+   *
+   * `id` and `name` are placeholders until save: the editor needs a complete
+   * config to render, but neither value is meaningful before the player exists.
+   */
+  readonly draftAvatar = signal<AvatarConfig>({
+    id: 'draft',
+    name: '',
+    ...defaultAvatarTraits(),
+  });
 
   constructor(
     private userService: UserService,
@@ -129,24 +144,22 @@ export default class UserSelectComponent {
     this.router.navigate(['/subjects', user.id]);
   }
 
+  /** Apply an edit from the avatar editor. */
+  onAvatarChanged(config: AvatarConfig): void {
+    this.draftAvatar.set(config);
+  }
+
   createUser(): void {
     const name = this.newUserName().trim();
     if (!name) return;
 
-    // Create default avatar config
-    const avatarConfig = {
+    // The draft carries the traits the player picked; only its identity is
+    // still a placeholder.
+    const draft = this.draftAvatar();
+    const avatarConfig: AvatarConfig = {
+      ...draft,
       id: crypto.randomUUID(),
       name,
-      gender: this.tempAvatarGender() as 'man' | 'woman',
-      skinTone: 'medium' as const,
-      haircut: 'short' as const,
-      hairColor: 'brown' as const,
-      eyeColor: 'brown' as const,
-      mustache: 'none' as const,
-      beard: 'none' as const,
-      eyeStyle: 'round' as const,
-      glasses: 'none' as const,
-      profession: 'none' as const,
     };
 
     const user = this.userService.createUser(name, avatarConfig);

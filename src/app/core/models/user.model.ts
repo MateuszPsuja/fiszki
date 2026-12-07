@@ -1,4 +1,4 @@
-import type { AvatarConfig } from 'avatar-workspace/src/libs/avatar-player/src/index';
+import type { AvatarConfig } from 'angular-avatar-player';
 
 export interface UserProfile {
   id: string;

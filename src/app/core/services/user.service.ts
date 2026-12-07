@@ -1,5 +1,5 @@
 import { Injectable, signal, computed } from '@angular/core';
-import type { AvatarConfig } from 'avatar-workspace/src/libs/avatar-player/src/index';
+import type { AvatarConfig } from 'angular-avatar-player';
 import type { UserProfile, UserStats, QuizHistoryEntry, SubjectScore } from '../models/user.model';
 import { StorageService } from './storage.service';
 
