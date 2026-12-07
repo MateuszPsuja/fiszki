@@ -1,7 +1,6 @@
 import { Component, input, output, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DomSanitizer, type SafeHtml } from '@angular/platform-browser';
-import { SvgAvatarComponent } from 'angular-avatar-player';
 import type { AvatarConfig, PreviewKind } from 'angular-avatar-player';
 import {
   BEARD_OPTIONS,
@@ -28,6 +27,17 @@ interface TraitGroup {
 }
 
 /**
+ * How many thumbnail columns a shape group gets.
+ *
+ * The trait grid is sized to fit without scrolling, so the column count is
+ * fixed per breakpoint instead of `auto-fill`: with auto-fill a wide card can
+ * end up with one lonely column and a very tall stack. Values are chosen from
+ * the widest option list (9 professions) — 3 columns at every size keeps that
+ * group to three rows, which is what makes the no-scroll layout possible.
+ */
+const SHAPE_COLS = 'grid-cols-3 sm:grid-cols-4 lg:grid-cols-5';
+
+/**
  * Trait editor for a player's avatar.
  *
  * Renders the live avatar next to every picker so a change is visible the
@@ -36,60 +46,56 @@ interface TraitGroup {
  */
 @Component({
   selector: 'app-avatar-editor',
-  imports: [CommonModule, SvgAvatarComponent],
+  imports: [CommonModule],
   template: `
-    <div class="flex flex-col gap-4">
-      <!-- Live preview -->
-      <div class="p-4 bg-gradient-to-br from-violet-50 to-purple-50 rounded-2xl">
-        <div class="w-36 h-36 mx-auto">
-          <app-svg-avatar [config]="config()" [idsPrefix]="idsPrefix()" />
-        </div>
-      </div>
-
+    <div class="flex flex-col gap-3">
       <!-- Randomize -->
       <button
         type="button"
         (click)="randomize()"
-        class="w-full py-2.5 bg-white border-2 border-violet-300 text-violet-700 rounded-xl font-bold hover:bg-violet-50 transition-colors"
+        class="w-full py-2 bg-white border-2 border-violet-300 text-violet-700 rounded-xl font-bold hover:bg-violet-50 transition-colors"
       >
         🎲 Losuj wygląd
       </button>
 
       <!-- Traits -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 max-h-[32rem] overflow-y-auto pr-1">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-2">
         @for (group of groups(); track group.label) {
           <fieldset>
-            <legend class="text-sm font-bold text-gray-700 mb-2">{{ group.label }}</legend>
+            <legend class="text-xs font-bold text-gray-700 mb-1.5">{{ group.label }}</legend>
 
             @if (group.kind === 'shape') {
               <!-- Shape traits: SVG thumbnails built from the real geometry -->
-              <div class="grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-1.5">
+              <div class="grid {{ SHAPE_COLS }} gap-1">
                 @for (opt of group.options; track opt.value) {
                   <button
                     type="button"
                     (click)="select(group.key, opt.value)"
-                    [attr.aria-pressed]="isSelected(group.key, opt.value)"
-                    class="flex flex-col items-center gap-0.5 w-[4.25rem] p-1 rounded-lg border-2 transition-all"
+                    [attr.aria-label]="group.label + ': ' + opt.label"
+                    [title]="opt.label"
+                    class="flex flex-col items-center gap-0 p-0.5 rounded-lg border-2 transition-all"
                     [class.border-violet-500]="isSelected(group.key, opt.value)"
                     [class.bg-violet-200]="isSelected(group.key, opt.value)"
                     [class.border-violet-200]="!isSelected(group.key, opt.value)"
                     [class.bg-violet-100/70]="!isSelected(group.key, opt.value)"
                   >
-                    <span class="w-12 h-12" [innerHTML]="thumb(group.previewKind, opt.value)"></span>
-                    <span class="text-[10px] text-gray-600 truncate w-full text-center">{{ opt.label }}</span>
+                    <span class="w-8 h-8" [innerHTML]="thumb(group.previewKind, opt.value)"></span>
+                    <span class="text-[9px] leading-tight text-gray-600 truncate w-full text-center">{{
+                      opt.label
+                    }}</span>
                   </button>
                 }
               </div>
             } @else {
               <!-- Colour traits: swatches painted from the package palettes -->
-              <div class="flex flex-wrap gap-2">
+              <div class="flex flex-wrap gap-1.5">
                 @for (opt of group.options; track opt.value) {
                   <button
                     type="button"
                     (click)="select(group.key, opt.value)"
-                    [attr.aria-label]="opt.label"
+                    [attr.aria-label]="group.label + ': ' + opt.label"
                     [title]="opt.label"
-                    class="w-9 h-9 rounded-full border-2 transition-transform hover:scale-110 bg-violet-100/70"
+                    class="w-7 h-7 rounded-full border-2 transition-transform hover:scale-110 bg-violet-100/70"
                     [class.border-violet-600]="isSelected(group.key, opt.value)"
                     [class.border-gray-200]="!isSelected(group.key, opt.value)"
                     [style.background-color]="opt.color"
@@ -118,6 +124,9 @@ export default class AvatarEditorComponent {
    * avatar clips against the first one rendered.
    */
   readonly idsPrefix = input.required<string>();
+
+  /** Exposed to the template so the column classes stay in one place. */
+  protected readonly SHAPE_COLS = SHAPE_COLS;
 
   private readonly sanitizer = inject(DomSanitizer);
 
