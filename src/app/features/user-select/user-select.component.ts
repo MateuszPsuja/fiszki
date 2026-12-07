@@ -54,7 +54,7 @@ import AvatarEditorComponent from './avatar-editor.component';
 
         <!-- Create User Form -->
         @if (showCreateForm()) {
-          <div class="bg-white rounded-3xl p-6 shadow-xl max-w-md mx-auto">
+          <div class="w-full bg-white rounded-3xl p-6 shadow-xl max-w-4xl mx-auto">
             <h2 class="text-2xl font-bold text-center mb-4 text-gray-800">Nowy profil</h2>
 
             <!-- Name Input -->

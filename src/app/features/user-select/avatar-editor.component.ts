@@ -56,14 +56,14 @@ interface TraitGroup {
       </button>
 
       <!-- Traits -->
-      <div class="space-y-4 max-h-96 overflow-y-auto pr-1">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 max-h-[32rem] overflow-y-auto pr-1">
         @for (group of groups(); track group.label) {
           <fieldset>
             <legend class="text-sm font-bold text-gray-700 mb-2">{{ group.label }}</legend>
 
             @if (group.kind === 'shape') {
               <!-- Shape traits: SVG thumbnails built from the real geometry -->
-              <div class="flex flex-wrap gap-1.5">
+              <div class="grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-1.5">
                 @for (opt of group.options; track opt.value) {
                   <button
                     type="button"
@@ -71,8 +71,9 @@ interface TraitGroup {
                     [attr.aria-pressed]="isSelected(group.key, opt.value)"
                     class="flex flex-col items-center gap-0.5 w-[4.25rem] p-1 rounded-lg border-2 transition-all"
                     [class.border-violet-500]="isSelected(group.key, opt.value)"
-                    [class.bg-violet-50]="isSelected(group.key, opt.value)"
-                    [class.border-transparent]="!isSelected(group.key, opt.value)"
+                    [class.bg-violet-200]="isSelected(group.key, opt.value)"
+                    [class.border-violet-200]="!isSelected(group.key, opt.value)"
+                    [class.bg-violet-100/70]="!isSelected(group.key, opt.value)"
                   >
                     <span class="w-12 h-12" [innerHTML]="thumb(group.previewKind, opt.value)"></span>
                     <span class="text-[10px] text-gray-600 truncate w-full text-center">{{ opt.label }}</span>
@@ -88,7 +89,7 @@ interface TraitGroup {
                     (click)="select(group.key, opt.value)"
                     [attr.aria-label]="opt.label"
                     [title]="opt.label"
-                    class="w-9 h-9 rounded-full border-2 transition-transform hover:scale-110"
+                    class="w-9 h-9 rounded-full border-2 transition-transform hover:scale-110 bg-violet-100/70"
                     [class.border-violet-600]="isSelected(group.key, opt.value)"
                     [class.border-gray-200]="!isSelected(group.key, opt.value)"
                     [style.background-color]="opt.color"
