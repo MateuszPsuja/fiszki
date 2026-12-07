@@ -10,12 +10,13 @@ import type { DeckSize } from '../../core/services/subject.service';
 import { SpeechService } from '../../core/services/speech.service';
 import { SoundService, FEEDBACK_SOUND_DELAY_MS } from '../../core/services/sound.service';
 import { UserService } from '../../core/services/user.service';
+import { SvgAvatarComponent } from 'angular-avatar-player';
 import { getWordSvg, hasWordSvg, getWordFlag } from '../../core/data/subjects.data';
 import type { VocabularyWord } from '../../core/models/subject.model';
 
 @Component({
   selector: 'app-quiz',
-  imports: [CommonModule],
+  imports: [CommonModule, SvgAvatarComponent],
   template: `
     <div class="min-h-screen bg-gradient-to-br from-violet-100 via-purple-50 to-amber-50 p-4">
       <div class="max-w-2xl mx-auto">
@@ -54,27 +55,45 @@ import type { VocabularyWord } from '../../core/models/subject.model';
 
         } @else {
           <!-- Step 2: the quiz itself -->
-          <header class="grid grid-cols-3 items-start gap-4 py-6 mb-4">
+          <header class="flex items-center gap-3 sm:gap-6 py-6 sm:py-8 mb-4 sm:mb-6">
             <!-- Left column: Back button -->
-            <div class="flex justify-start">
-              <button (click)="goBack()" class="text-gray-700 hover:text-gray-900 font-semibold text-sm">Wróć</button>
+            <div class="shrink-0">
+              <button (click)="goBack()" class="text-gray-700 hover:text-gray-900 font-semibold text-sm sm:text-base">Wróć</button>
             </div>
 
-            <!-- Center column: Quiz name and mode -->
-            <div class="flex flex-col items-center justify-start min-w-0">
-              @if (currentSubject(); as subject) {
-                <h1 class="font-bold text-violet-700 text-2xl truncate mb-2 leading-tight">
-                  {{ subject.icon }} {{ subject.namePl }}
-                </h1>
+            <!-- Middle column: two columns of their own - the player's avatar on the LEFT,
+                 then quiz name and languages stacked in the RIGHT one. The flex-1/min-w-0 pair
+                 lets the title truncate instead of pushing the timer off screen; items-center
+                 keeps both halves vertically aligned with each other. -->
+            <div class="flex flex-row items-center justify-center gap-3 sm:gap-5 flex-1 min-w-0">
+              <!-- The player's own avatar. The idsPrefix binding is required whenever more than one
+                   avatar is inlined: clip-path ids resolve document-wide, so a shared prefix
+                   would make every avatar clip against the first one on the page. Animations are
+                   left at their default (on) - blinking, eye movement and the idle head sway run
+                   outside Angular's zone, and the library already disables them under
+                   prefers-reduced-motion. -->
+              @if (player(); as p) {
+                <div class="w-16 h-16 sm:w-20 sm:h-20 shrink-0 bg-gradient-to-br from-violet-100 to-purple-100 rounded-full flex items-center justify-center overflow-hidden ring-2 sm:ring-4 ring-white shadow-md sm:shadow-lg">
+                  <app-svg-avatar [config]="p.avatarConfig" [idsPrefix]="'quiz-' + p.id" />
+                </div>
               }
-              <span class="text-sm text-gray-600 font-medium">
-                {{ modeDisplay() }}
-              </span>
+              <!-- Right half: subject name above the learning direction. Left-aligned so a long
+                   title reads naturally next to the avatar rather than centred over it. -->
+              <div class="flex flex-col items-start justify-center gap-0.5 sm:gap-1 min-w-0">
+                @if (currentSubject(); as subject) {
+                  <h1 class="font-bold text-violet-700 text-xl sm:text-3xl truncate leading-tight">
+                    {{ subject.icon }} {{ subject.namePl }}
+                  </h1>
+                }
+                <span class="text-xs sm:text-base text-gray-600 font-medium">
+                  {{ modeDisplay() }}
+                </span>
+              </div>
             </div>
 
             <!-- Right column: Timer -->
-            <div class="flex justify-end">
-              <div class="font-mono text-xl font-bold text-violet-600">{{ elapsedTime() }}</div>
+            <div class="flex justify-end shrink-0">
+              <div class="font-mono text-lg sm:text-2xl font-bold text-violet-600">{{ elapsedTime() }}</div>
             </div>
           </header>
           <div class="mb-6">
@@ -169,11 +188,34 @@ export default class QuizComponent implements OnInit, OnDestroy {
     return this.subjectService.getSubjectById(this.subjectId);
   });
 
+  /**
+   * The profile behind this quiz, which supplies the avatar shown in the header.
+   *
+   * A `computed` over the service signal rather than a one-off read: word data
+   * arrives via dynamic import and can resolve after ngOnInit (see the effect in
+   * the constructor), so re-deriving keeps the avatar correct instead of leaving
+   * it null when the profile is not yet loaded. Null for an unknown `userId`,
+   * which makes the template skip the badge rather than render an empty circle.
+   */
+  readonly player = computed(() => this.userService.users().find(u => u.id === this.userId) ?? null);
+
   private subjectId = '';
   private userId = '';
 
   /** Set once the deck has actually started, so we don't restart it on every data change. */
   private quizStarted = false;
+
+  /**
+   * Latches the end-of-quiz transition so `finishQuiz()` can only ever run once.
+   *
+   * `isComplete` stays true for the rest of the session (nothing clears it until
+   * the next startQuiz/reset), and syncFromService() is called from a mirroring
+   * effect plus a 1s timer - so without this latch every subsequent signal change
+   * re-entered finishQuiz(), which saved the result and navigated again in a tight
+   * synchronous loop. That pegged the main thread at 100% CPU: the page froze and
+   * nothing could be clicked. See quiz.component.spec.ts for the regression guard.
+   */
+  private finished = false;
 
   /**
    * Pending timers for the answer-feedback sequence (advance to next word).
@@ -283,6 +325,9 @@ export default class QuizComponent implements OnInit, OnDestroy {
     if (words.length === 0) return;
 
     this.quizStarted = true;
+    // Clear the end-of-quiz latch: a fresh deck is a fresh run that must be able
+    // to finish again (replaying the same subject would otherwise never navigate).
+    this.finished = false;
     this.quizService.startQuiz(words);
     this.syncFromService();
     // autofocus only fires on the very first render of a page; grab focus here so
@@ -395,6 +440,13 @@ export default class QuizComponent implements OnInit, OnDestroy {
   }
 
   private finishQuiz(): void {
+    // Latch: isComplete stays true until the next startQuiz()/reset(), so every
+    // later syncFromService() call would otherwise re-run this whole block -
+    // saving the result and navigating again, forever. That synchronous loop is
+    // what froze the page at the end of a quiz.
+    if (this.finished) return;
+    this.finished = true;
+
     const mode = this.mode();
     if (!mode) return;
 
