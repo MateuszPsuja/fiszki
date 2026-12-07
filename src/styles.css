@@ -8,3 +8,29 @@ button:not(:disabled),
 [role='button']:not([aria-disabled='true']) {
   cursor: pointer;
 }
+
+/* ── angular-avatar-player: head-idle animation repair ────────────────
+ * The library builds its markup as `<g class="layer-head" animate-idle>`,
+ * i.e. the second class token is written unquoted. Angular sanitizes that
+ * fragment through the HTML parser, which does not accept a bare token in
+ * attribute position and demotes it to a stray `animate-idle=""` attribute.
+ * The element's class list stays just "layer-head", so the library's own
+ * `.layer-head.animate-idle { animation: ... }` rule never matches and the
+ * idle head sway silently stops - on every avatar, not only this one.
+ *
+ * Matching the stray attribute instead of the class restores the motion
+ * without forking the package or waiting on an upstream release. The
+ * keyframes are injected by the component itself, so they are available here.
+ */
+.avatar-svg .layer-head[animate-idle] {
+  animation: avatar-head-idle 8s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Honour the same accessibility guard the library applies to its own rule. */
+@media (prefers-reduced-motion: reduce) {
+  .avatar-svg .layer-head[animate-idle] {
+    animation: none !important;
+    transform: none !important;
+  }
+}

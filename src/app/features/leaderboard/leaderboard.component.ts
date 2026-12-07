@@ -1,11 +1,12 @@
 import { Component, inject, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
+import { SvgAvatarComponent } from 'angular-avatar-player';
 import { UserService } from '../../core/services/user.service';
 
 @Component({
   selector: 'app-leaderboard',
-  imports: [CommonModule],
+  imports: [CommonModule, SvgAvatarComponent],
   template: `
     <div class="min-h-screen bg-gradient-to-br from-violet-100 via-purple-50 to-amber-50 p-4">
       <div class="max-w-2xl mx-auto">
@@ -28,6 +29,13 @@ import { UserService } from '../../core/services/user.service';
                      [class.bg-orange-400]="i === 2"
                      [class.bg-gray-300]="i > 2">
                   {{ i + 1 }}
+                </div>
+                <!-- The player's avatar. The idsPrefix binding must be unique per row: clip-path
+                     ids are resolved document-wide, so a shared prefix would make every avatar on
+                     the board clip against the first one rendered. Animations stay at their default
+                     (on) so each player's face is as lively here as it is in the quiz header. -->
+                <div class="w-12 h-12 shrink-0 bg-gradient-to-br from-violet-100 to-purple-100 rounded-full flex items-center justify-center overflow-hidden ring-2 ring-white shadow">
+                  <app-svg-avatar [config]="entry.user.avatarConfig" [idsPrefix]="'lb-' + entry.user.id" />
                 </div>
                 <div class="flex-1">
                   <div class="font-bold text-gray-800">{{ entry.user.name }}</div>
