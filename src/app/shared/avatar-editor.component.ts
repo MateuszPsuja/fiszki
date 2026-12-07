@@ -16,7 +16,7 @@ import {
   SKIN_TONE_OPTIONS,
   randomAvatarTraits,
   traitPreview,
-} from '../../core/data/avatar-traits';
+} from '../core/data/avatar-traits';
 
 /** One picker row. `shape` renders thumbnails, `swatch` renders colours. */
 interface TraitGroup {

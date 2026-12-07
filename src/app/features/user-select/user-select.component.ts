@@ -6,7 +6,7 @@ import type { AvatarConfig } from 'angular-avatar-player';
 import { UserService } from '../../core/services/user.service';
 import type { UserProfile } from '../../core/models/user.model';
 import { defaultAvatarTraits } from '../../core/data/avatar-traits';
-import AvatarEditorComponent from './avatar-editor.component';
+import AvatarEditorComponent from '../../shared/avatar-editor.component';
 
 @Component({
   selector: 'app-user-select',
@@ -23,19 +23,31 @@ import AvatarEditorComponent from './avatar-editor.component';
         </header>
 
         <!-- User List -->
-        @if (users().length > 0) {
+        @if (users().length > 0 && !showCreateForm()) {
           <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 mb-8">
             @for (user of users(); track user.id) {
-              <button
-                (click)="selectUser(user)"
-                class="bg-white rounded-2xl p-4 shadow-lg hover:shadow-xl transition-all hover:-translate-y-1 border-2 border-transparent hover:border-violet-300"
-              >
-                <div class="w-20 h-20 mx-auto mb-3 bg-gradient-to-br from-violet-100 to-purple-100 rounded-full flex items-center justify-center overflow-hidden">
-                  <!-- Unique prefix per profile: clip-path ids are resolved document-wide, so a shared one would make every avatar clip against the first. -->
-                  <app-svg-avatar [config]="user.avatarConfig" [idsPrefix]="'u-' + user.id" />
-                </div>
-                <p class="font-bold text-gray-800 truncate">{{ user.name }}</p>
-              </button>
+              <!-- A div, not a button: the edit icon below is itself a button and
+                   buttons cannot nest. The avatar area stays clickable to select. -->
+              <div class="relative bg-white rounded-2xl p-4 shadow-lg hover:shadow-xl transition-all hover:-translate-y-1 border-2 border-transparent hover:border-violet-300">
+                <!-- Edit profile: opens /profile/:userId, which owns the name and avatar editor. -->
+                <button
+                  type="button"
+                  (click)="editUser(user)"
+                  [attr.aria-label]="'Edytuj profil ' + user.name"
+                  title="Edytuj profil"
+                  class="absolute top-2 right-2 w-8 h-8 flex items-center justify-center rounded-full bg-violet-100 text-violet-700 hover:bg-violet-200 transition-colors"
+                >
+                  ✏️
+                </button>
+
+                <button (click)="selectUser(user)" class="w-full">
+                  <div class="w-20 h-20 mx-auto mb-3 bg-gradient-to-br from-violet-100 to-purple-100 rounded-full flex items-center justify-center overflow-hidden">
+                    <!-- Unique prefix per profile: clip-path ids are resolved document-wide, so a shared one would make every avatar clip against the first. -->
+                    <app-svg-avatar [config]="user.avatarConfig" [idsPrefix]="'u-' + user.id" />
+                  </div>
+                  <p class="font-bold text-gray-800 truncate">{{ user.name }}</p>
+                </button>
+              </div>
             }
           </div>
         }
@@ -142,6 +154,11 @@ export default class UserSelectComponent {
   selectUser(user: UserProfile): void {
     this.userService.setActiveUser(user);
     this.router.navigate(['/subjects', user.id]);
+  }
+
+  /** Open the profile editor for an existing player. */
+  editUser(user: UserProfile): void {
+    this.router.navigate(['/profile', user.id]);
   }
 
   /** Apply an edit from the avatar editor. */

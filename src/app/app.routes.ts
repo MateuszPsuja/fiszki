@@ -7,6 +7,10 @@ export const routes: Routes = [
     loadComponent: () => import('./features/user-select/user-select.component'),
   },
   {
+    path: 'profile/:userId',
+    loadComponent: () => import('./features/profile-edit/profile-edit.component'),
+  },
+  {
     path: 'subjects/:userId',
     loadComponent: () => import('./features/subject-select/subject-select.component'),
   },
