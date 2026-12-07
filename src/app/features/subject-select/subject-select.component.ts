@@ -1,7 +1,7 @@
 import { Component, signal, inject, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, ActivatedRoute } from '@angular/router';
-import { SubjectService } from '../../core/services/subject.service';
+import { SubjectService, needsDeckSelection } from '../../core/services/subject.service';
 import type { Subject } from '../../core/models/subject.model';
 
 @Component({
@@ -85,9 +85,9 @@ export default class SubjectSelectComponent {
     const userId = this.route.snapshot.paramMap.get('userId');
     if (!userId) return;
 
-    // Subjects that span difficulty levels get the "how many words?" step first.
-    // Everything else goes straight to the quiz, exactly as before.
-    const target = this.subjectService.hasLevels(subject.id) ? 'deck' : 'quiz';
+    // Subjects with more than 10 words get the "how many words?" step first;
+    // small subjects go straight to the quiz with every word.
+    const target = needsDeckSelection(subject.words.length) ? 'deck' : 'quiz';
     this.router.navigate([`/${target}`, userId, subject.id]);
   }
 

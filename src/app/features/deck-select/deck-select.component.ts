@@ -7,7 +7,7 @@ import type { DeckSize } from '../../core/services/subject.service';
 /**
  * Asks how many words the session should cover before starting the quiz.
  *
- * Only reachable for subjects that span difficulty levels; everything else is
+ * Shown for every subject with more than 10 words; smaller subjects are
  * routed straight to /quiz (see SubjectSelectComponent).
  */
 @Component({
@@ -41,7 +41,7 @@ import type { DeckSize } from '../../core/services/subject.service';
               <div class="flex items-center justify-between">
                 <div>
                   <div class="font-bold text-lg text-gray-800">{{ getLabel(option.size) }}</div>
-                  <div class="text-sm text-gray-500">{{ getDescription(option.size) }}</div>
+                  <div class="text-sm text-gray-500">{{ getDescription(option) }}</div>
                 </div>
                 <div class="text-2xl font-bold"
                      [class.text-green-600]="option.size === 'small'"
@@ -75,6 +75,9 @@ export default class DeckSelectComponent {
 
   readonly totalWords = computed(() => this.subject()?.words.length ?? 0);
 
+  /** Whether the subject actually spans difficulty levels - drives the descriptions. */
+  readonly hasLevels = computed(() => this.subjectService.hasLevels(this.subjectId()));
+
   constructor() {
     effect(() => {
       if (!this.subjectService.loaded()) return;
@@ -102,11 +105,17 @@ export default class DeckSelectComponent {
     return { small: 'Mało', medium: 'Średnio', large: 'Dużo' }[size];
   }
 
-  getDescription(size: DeckSize): string {
+  getDescription(option: { size: DeckSize; count: number }): string {
+    // Single-level subjects have no "easiest words" distinction, so describe
+    // the choice by quantity instead of difficulty.
+    if (!this.hasLevels()) {
+      if (option.size === 'large') return 'Wszystkie słówka z tematu';
+      return `Pierwsze ${option.count} słówek`;
+    }
     return {
       small: 'Tylko najłatwiejsze słówka',
       medium: 'Łatwe i średnie słówka',
       large: 'Wszystkie słówka, łącznie z trudnymi',
-    }[size];
+    }[option.size];
   }
 }

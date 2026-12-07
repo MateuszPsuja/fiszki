@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { SubjectService, makeWord } from './subject.service';
+import { SubjectService, makeWord, needsDeckSelection, withoutRedundantLargeOption } from './subject.service';
 import type { DeckSize } from './subject.service';
 
 describe('SubjectService deck building', () => {
@@ -56,5 +56,40 @@ describe('SubjectService deck building', () => {
     const original = [...words];
     service.buildDeck(words, 'small');
     expect(words.map(w => w.id)).toEqual(original.map(w => w.id));
+  });
+});
+
+
+describe('needsDeckSelection', () => {
+  it('asks for deck size when the subject has more than 10 words', () => {
+    expect(needsDeckSelection(11)).toBe(true);
+    expect(needsDeckSelection(292)).toBe(true);
+  });
+
+  it('skips the deck-size step for subjects with 10 or fewer words', () => {
+    expect(needsDeckSelection(10)).toBe(false);
+    expect(needsDeckSelection(3)).toBe(false);
+    expect(needsDeckSelection(0)).toBe(false);
+  });
+});
+
+
+describe('withoutRedundantLargeOption', () => {
+  it('hides the large option when it matches the medium count', () => {
+    const options = [
+      { size: 'small' as DeckSize, count: 10 },
+      { size: 'medium' as DeckSize, count: 18 },
+      { size: 'large' as DeckSize, count: 18 },
+    ];
+    expect(withoutRedundantLargeOption(options).map(o => o.size)).toEqual(['small', 'medium']);
+  });
+
+  it('keeps the large option when it adds words beyond medium', () => {
+    const options = [
+      { size: 'small' as DeckSize, count: 10 },
+      { size: 'medium' as DeckSize, count: 25 },
+      { size: 'large' as DeckSize, count: 40 },
+    ];
+    expect(withoutRedundantLargeOption(options).map(o => o.size)).toEqual(['small', 'medium', 'large']);
   });
 });

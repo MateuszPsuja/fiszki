@@ -11,6 +11,26 @@ const DECK_SIZES: Record<DeckSize, number> = {
   large: Number.MAX_SAFE_INTEGER,
 };
 
+/**
+ * True when a subject is big enough to be worth asking how many words the
+ * session should cover. Smaller subjects skip the "how many words?" step and
+ * go straight to the quiz - choosing a deck size out of ~10 words is pointless.
+ */
+export function needsDeckSelection(wordCount: number): boolean {
+  return wordCount > 10;
+}
+
+/**
+ * Drops the "large" option when it offers no more words than "medium": a
+ * subject with 25 or fewer words would otherwise show two identical rows.
+ */
+export function withoutRedundantLargeOption(
+  options: Array<{ size: DeckSize; count: number }>,
+): Array<{ size: DeckSize; count: number }> {
+  const mediumCount = options.find(o => o.size === 'medium')?.count;
+  return options.filter(o => o.size !== 'large' || o.count !== mediumCount);
+}
+
 @Injectable({ providedIn: 'root' })
 export class SubjectService {
   private readonly subjects = signal<Subject[]>([]);
@@ -57,10 +77,11 @@ export class SubjectService {
   /** How many words each deck size would yield for a subject. */
   getDeckOptions(subjectId: string): Array<{ size: DeckSize; count: number }> {
     const words = this.getWordsForSubject(subjectId);
-    return (Object.keys(DECK_SIZES) as DeckSize[]).map(size => ({
+    const options = (Object.keys(DECK_SIZES) as DeckSize[]).map(size => ({
       size,
       count: Math.min(this.buildDeck(words, size).length, words.length),
     }));
+    return withoutRedundantLargeOption(options);
   }
 
   /**
