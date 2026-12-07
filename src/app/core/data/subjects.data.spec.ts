@@ -54,13 +54,13 @@ describe('countries subject data', () => {
 });
 
 describe('vocabulary deck sizes', () => {
-  // The agreed sizes: colors 20, numbers 10, animals 40, food 70.
+  // The agreed sizes: colors 20, numbers 10, animals 40, food 70, home 70.
   const expectedSizes: Record<string, number> = {
     colors: 20,
     numbers: 10,
     animals: 40,
     food: 70,
-    home: 20,
+    home: 70,
     school: 20,
     travel: 20,
   };
