@@ -1,59 +1,48 @@
 # Fiszki
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.0.5.
+Aplikacja do nauki słówek angielskich dla dzieci — w formie fiszek z quizami, avatarami i wymową.
 
-## Development server
+![Fiszki – ekran profilów](docs/screenshots/users.png)
+![Fiszki – quiz](docs/screenshots/quiz.png)
+![Fiszki – leaderboard](docs/screenshots/leaderboard.png)
 
-To start a local development server, run:
+## Funkcje
 
-```bash
-ng serve
-```
+- Profile dzieci z konfigurowalnymi avatarami.
+- 8 tematów z ok. 360 słówkami z ilustracjami SVG.
+- Dobór wielkości talii według poziomu trudności słówek (easy / medium / hard).
+- Tryby quizu: PL→EN oraz EN→PL, z timerem, licznikiem błędów i punktacją.
+- Wymowa przez Web Speech API (TTS) z lip-sync avatarów oraz efekty dźwiękowe.
+- Najlepsze wyniki, historia quizów i leaderboard.
+- Wszystkie dane zapisywane w `localStorage` (prefiks `fiszki-kids-`).
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+## Tematy
 
-## Code scaffolding
+- Kolory
+- Liczby
+- Zwierzęta
+- Jedzenie
+- Kraje i obywatele
+- Dom i mieszkanie
+- Szkoła
+- Podróże i wakacje
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+## Uruchomienie
 
 ```bash
-ng test
+npm install
+npm start
 ```
 
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
+Aplikacja dostępna pod adresem http://localhost:4200.
 
 ```bash
-ng e2e
+npm run build
+npm test
 ```
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+## Technologie
 
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+- Angular 21 (standalone components, signals)
+- Tailwind CSS 4
+- Vitest
