@@ -17,33 +17,33 @@ import type { VocabularyWord } from '../../core/models/subject.model';
   selector: 'app-quiz',
   imports: [SvgAvatarComponent],
   template: `
-    <div class="min-h-screen bg-gradient-to-br from-violet-100 via-purple-50 to-amber-50 p-4">
+    <div class="min-h-screen p-4">
       <div class="max-w-2xl mx-auto">
 
         @if (mode() === null) {
           <!-- Step 1: choose the learning direction -->
           <header class="text-center py-8">
-            <h1 class="text-3xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent mb-2">
-              Wybierz kierunek nauki
+            <h1 class="title-fun text-3xl sm:text-4xl text-ink rotate-[-1deg] mb-2">
+              <span class="icon-wiggle">🧭</span> Wybierz kierunek nauki
             </h1>
-            <p class="text-gray-600">Test z {{ totalWords() }} słówkami</p>
+            <p class="text-lg text-ink/70">Test z {{ totalWords() }} słówkami</p>
           </header>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-8">
             <button (click)="selectMode('pl-en')"
-                    class="bg-white rounded-3xl p-8 shadow-xl border-4 transition-all hover:-translate-y-1"
-                    [class.border-violet-500]="mode() === 'pl-en'"
-                    [class.border-transparent]="mode() !== 'pl-en'">
-              <div class="text-4xl mb-3">🇵🇱 → 🇬🇧</div>
-              <div class="font-bold text-lg text-gray-800">Polski → Angielski</div>
+                    class="sticker p-8 bg-sky/15"
+                    [class.ring-4]="mode() === 'pl-en'"
+                    [class.ring-grape]="mode() === 'pl-en'">
+              <div class="text-5xl mb-3 icon-wiggle">🇵🇱 → 🇬🇧</div>
+              <div class="title-fun text-xl text-ink">Polski → Angielski</div>
             </button>
 
             <button (click)="selectMode('en-pl')"
-                    class="bg-white rounded-3xl p-8 shadow-xl border-4 transition-all hover:-translate-y-1"
-                    [class.border-violet-500]="mode() === 'en-pl'"
-                    [class.border-transparent]="mode() !== 'en-pl'">
-              <div class="text-4xl mb-3">🇬🇧 → 🇵🇱</div>
-              <div class="font-bold text-lg text-gray-800">Angielski → Polski</div>
+                    class="sticker p-8 bg-coral/15"
+                    [class.ring-4]="mode() === 'en-pl'"
+                    [class.ring-grape]="mode() === 'en-pl'">
+              <div class="text-5xl mb-3 icon-wiggle">🇬🇧 → 🇵🇱</div>
+              <div class="title-fun text-xl text-ink">Angielski → Polski</div>
             </button>
           </div>
 
@@ -52,7 +52,7 @@ import type { VocabularyWord } from '../../core/models/subject.model';
           <header class="flex items-center gap-3 sm:gap-6 py-6 sm:py-8 mb-4 sm:mb-6">
             <!-- Left column: Back button -->
             <div class="shrink-0">
-              <button (click)="goBack()" class="text-gray-700 hover:text-gray-900 font-semibold text-sm sm:text-base">Wróć</button>
+              <button (click)="goBack()" class="btn-chunky btn-chunky-white text-sm sm:text-base px-3 sm:px-4">Wróć</button>
             </div>
 
             <!-- Middle column: two columns of their own - the player's avatar on the LEFT,
@@ -67,7 +67,7 @@ import type { VocabularyWord } from '../../core/models/subject.model';
                    outside Angular's zone, and the library already disables them under
                    prefers-reduced-motion. -->
               @if (player(); as p) {
-                <div class="w-16 h-16 sm:w-20 sm:h-20 shrink-0 bg-gradient-to-br from-violet-100 to-purple-100 rounded-full flex items-center justify-center overflow-hidden ring-2 sm:ring-4 ring-white shadow-md sm:shadow-lg">
+                <div class="w-16 h-16 sm:w-20 sm:h-20 shrink-0 bg-sunshine/15 rounded-full flex items-center justify-center overflow-hidden ring-4 ring-ink shadow-[3px_3px_0_rgba(43,43,58,0.25)]">
                   <app-svg-avatar [config]="p.avatarConfig" [idsPrefix]="'quiz-' + p.id" />
                 </div>
               }
@@ -75,11 +75,11 @@ import type { VocabularyWord } from '../../core/models/subject.model';
                    title reads naturally next to the avatar rather than centred over it. -->
               <div class="flex flex-col items-start justify-center gap-0.5 sm:gap-1 min-w-0">
                 @if (currentSubject(); as subject) {
-                  <h1 class="font-bold text-violet-700 text-xl sm:text-3xl truncate leading-tight">
+                  <h1 class="title-fun text-ink text-xl sm:text-3xl truncate leading-tight">
                     {{ subject.icon }} {{ subject.namePl }}
                   </h1>
                 }
-                <span class="text-xs sm:text-base text-gray-600 font-medium">
+                <span class="text-xs sm:text-base text-ink/70 font-bold">
                   {{ modeDisplay() }}
                 </span>
               </div>
@@ -87,43 +87,43 @@ import type { VocabularyWord } from '../../core/models/subject.model';
 
             <!-- Right column: Timer -->
             <div class="flex justify-end shrink-0">
-              <div class="font-mono text-lg sm:text-2xl font-bold text-violet-600">{{ elapsedTime() }}</div>
+              <div class="chip bg-sunshine text-ink text-sm sm:text-base">{{ elapsedTime() }}</div>
             </div>
           </header>
           <div class="mb-6">
-            <div class="h-4 bg-gray-200 rounded-full overflow-hidden">
-              <div class="h-full bg-gradient-to-r from-violet-500 to-purple-600 transition-all duration-500" [style.width.%]="progressPercent()"></div>
+            <div class="progress-track">
+              <div class="progress-fill" [style.width.%]="progressPercent()"></div>
             </div>
-            <p class="text-center text-sm text-gray-600 mt-1">{{ progress().completed }} / {{ progress().total }}</p>
+            <p class="text-center text-sm font-bold text-ink/70 mt-1">{{ progress().completed }} / {{ progress().total }}</p>
           </div>
           @if (currentWord(); as word) {
-            <div class="bg-white rounded-3xl p-8 shadow-xl">
+            <div class="sticker sticker-static p-6 sm:p-8">
               <!-- Picture is shown only when this word actually has an illustration -->
               @if (hasPicture(word)) {
-                <div class="w-40 h-40 mx-auto mb-6 bg-gray-50 rounded-2xl flex items-center justify-center" [innerHTML]="svgFor(word)"></div>
+                <div class="w-40 h-40 mx-auto mb-6 bg-sunshine/15 border-[3px] border-ink rounded-2xl shadow-[3px_3px_0_rgba(43,43,58,0.15)] flex items-center justify-center" [innerHTML]="svgFor(word)"></div>
               }
               <!-- Country flag: shown for countries, and for citizens via their country -->
               @if (flagFor(word); as fl) {
                 <div class="text-7xl text-center mb-4 leading-none" role="img" aria-label="{{ word.polish }}">{{ fl }}</div>
               }
               <div class="text-center mb-6">
-                <p class="text-sm text-gray-500 mb-1">{{ modeDisplay() }}</p>
-                <h2 class="text-3xl font-bold text-gray-800">{{ displayedWord() }}</h2>
+                <p class="text-sm font-bold text-ink/60 mb-1">{{ modeDisplay() }}</p>
+                <h2 class="title-fun text-3xl sm:text-4xl text-ink">{{ displayedWord() }}</h2>
               </div>
               <div class="space-y-4">
-                <input #answerInput type="text" [value]="userAnswer()" (input)="onInput($event)" (keyup.enter)="checkAnswer()" [disabled]="isChecking()" placeholder="{{ answerPlaceholder() }}" aria-label="{{ answerPlaceholder() }}" class="w-full px-4 py-3 border-2 rounded-xl text-lg focus:outline-none transition-colors" autofocus />
-                <button (click)="checkAnswer()" [disabled]="isChecking() || !userAnswer().trim()" class="w-full py-3 bg-gradient-to-r from-violet-500 to-purple-600 text-white rounded-xl font-bold disabled:opacity-50 hover:shadow-lg transition-all">Sprawdź</button>
+                <input #answerInput type="text" [value]="userAnswer()" (input)="onInput($event)" (keyup.enter)="checkAnswer()" [disabled]="isChecking()" placeholder="{{ answerPlaceholder() }}" aria-label="{{ answerPlaceholder() }}" class="input-fun text-lg" autofocus />
+                <button (click)="checkAnswer()" [disabled]="isChecking() || !userAnswer().trim()" class="btn-chunky w-full text-lg">Sprawdź</button>
                 @if (feedback()) {
-                  <div class="p-4 rounded-xl text-center font-medium" [class.bg-green-100]="feedback() === 'correct'" [class.text-green-700]="feedback() === 'correct'" [class.bg-red-100]="feedback() === 'incorrect'" [class.text-red-700]="feedback() === 'incorrect'">
+                  <div class="sticker sticker-static animate-bounce-in p-4 text-center font-bold text-ink" [class.bg-mint/40]="feedback() === 'correct'" [class.bg-coral/30]="feedback() === 'incorrect'">
                     @if (feedback() === 'correct') { Świetnie! } @else { Błąd: <strong>{{ correctAnswer() }}</strong> }
                   </div>
                 }
               </div>
             </div>
           } @else {
-            <div class="bg-white rounded-3xl p-12 shadow-xl text-center">
-              <div class="animate-spin w-12 h-12 border-4 border-violet-500 border-t-transparent rounded-full mx-auto mb-4"></div>
-              <p class="text-gray-600">Ładowanie...</p>
+            <div class="sticker sticker-static p-12 text-center">
+              <div class="animate-spin w-12 h-12 border-4 border-grape border-t-transparent rounded-full mx-auto mb-4"></div>
+              <p class="font-bold text-ink/70">Ładowanie...</p>
             </div>
           }
         }

@@ -1,6 +1,277 @@
 /* You can add global styles to this file, and also import other style files */
 
 @import 'tailwindcss';
+@import '@fontsource-variable/baloo-2';
+
+/* ── Playground sticker-book design tokens ─────────────────────────── */
+@theme {
+  --color-ink: #2b2b3a;
+  --color-paper: #fff8e7;
+  --color-sunshine: #ffc93c;
+  --color-coral: #ff6b6b;
+  --color-sky: #54a0ff;
+  --color-mint: #2ed573;
+  --color-grape: #a55eea;
+  --color-tangerine: #ff9f43;
+
+  --font-display: 'Baloo 2 Variable', ui-rounded, 'Comic Sans MS', system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-display);
+    color: var(--color-ink);
+    background-color: var(--color-paper);
+    /* Warm cream paper with a subtle two-tone polka-dot pattern (pure CSS). */
+    background-image:
+      radial-gradient(rgba(43, 43, 58, 0.07) 2px, transparent 2.5px),
+      radial-gradient(rgba(255, 159, 67, 0.12) 2px, transparent 2.5px);
+    background-size:
+      28px 28px,
+      28px 28px;
+    background-position:
+      0 0,
+      14px 14px;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-grape);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* ── Sticker card: thick ink outline + hard offset shadow + hover lift ── */
+  .sticker {
+    background-color: #fff;
+    border: 3px solid var(--color-ink);
+    border-radius: 1.5rem;
+    box-shadow: 0 5px 0 rgba(43, 43, 58, 0.16);
+    transition:
+      transform 150ms ease,
+      box-shadow 150ms ease;
+  }
+
+  .sticker:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 0 rgba(43, 43, 58, 0.2);
+  }
+
+  /* Non-interactive stickers (word card, banners) stay put on hover. */
+  .sticker-static:hover {
+    transform: none;
+    box-shadow: 0 5px 0 rgba(43, 43, 58, 0.16);
+  }
+
+  /* ── Chunky buttons: accent fill, ink outline, press-down effect ────── */
+  .btn-chunky {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 48px;
+    padding: 0.625rem 1.5rem;
+    border: 3px solid var(--color-ink);
+    border-radius: 1.25rem;
+    background-color: var(--color-sunshine);
+    color: var(--color-ink);
+    font-family: var(--font-display);
+    font-weight: 700;
+    line-height: 1.2;
+    box-shadow: 0 4px 0 var(--color-ink);
+    transition:
+      transform 120ms ease,
+      box-shadow 120ms ease,
+      background-color 120ms ease,
+      filter 120ms ease;
+  }
+
+  .btn-chunky:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 5px 0 var(--color-ink);
+    filter: brightness(1.06);
+  }
+
+  .btn-chunky:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 var(--color-ink);
+  }
+
+  .btn-chunky:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    box-shadow: 0 4px 0 rgba(43, 43, 58, 0.45);
+  }
+
+  /* White fill variant. */
+  .btn-chunky-white {
+    background-color: #fff;
+  }
+
+  /* Ghost variant: paper fill, for secondary actions (cancel, back). */
+  .btn-chunky-ghost {
+    background-color: var(--color-paper);
+  }
+
+  /* Accent fill overrides for .btn-chunky. */
+  .btn-mint {
+    background-color: var(--color-mint);
+    color: #fff;
+  }
+
+  .btn-coral {
+    background-color: var(--color-coral);
+    color: #fff;
+  }
+
+  .btn-sky {
+    background-color: var(--color-sky);
+    color: #fff;
+  }
+
+  .btn-grape {
+    background-color: var(--color-grape);
+    color: #fff;
+  }
+
+  /* ── Small rounded pill label ───────────────────────────────────────── */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.25rem 0.75rem;
+    border: 2px solid var(--color-ink);
+    border-radius: 9999px;
+    background-color: #fff;
+    font-size: 0.8rem;
+    font-weight: 700;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+
+  /* ── Text input: thick ink outline, playful focus ring ──────────────── */
+  .input-fun {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    border: 3px solid var(--color-ink);
+    border-radius: 1rem;
+    background-color: #fff;
+    color: var(--color-ink);
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 600;
+    transition: box-shadow 150ms ease;
+  }
+
+  .input-fun::placeholder {
+    color: rgba(43, 43, 58, 0.4);
+    font-weight: 500;
+  }
+
+  .input-fun:focus {
+    outline: none;
+    box-shadow: 0 0 0 4px rgba(165, 94, 234, 0.35);
+  }
+
+  .input-fun:disabled {
+    opacity: 0.6;
+  }
+
+  /* ── Playful heading: display font, slight tilt ─────────────────────── */
+  .title-fun {
+    font-family: var(--font-display);
+    font-weight: 800;
+    letter-spacing: 0.01em;
+  }
+
+  /* ── Icon wiggle on card/button hover ───────────────────────────────── */
+  .icon-wiggle {
+    display: inline-block;
+  }
+
+  .sticker:hover .icon-wiggle,
+  .btn-chunky:hover .icon-wiggle {
+    animation: wiggle 400ms ease-in-out;
+  }
+
+  @keyframes wiggle {
+    0%,
+    100% {
+      transform: rotate(0deg);
+    }
+    25% {
+      transform: rotate(-6deg);
+    }
+    75% {
+      transform: rotate(6deg);
+    }
+  }
+
+  /* ── Feedback banner bounce-in ──────────────────────────────────────── */
+  .animate-bounce-in {
+    animation: bounce-in 320ms ease-out;
+  }
+
+  @keyframes bounce-in {
+    0% {
+      transform: scale(0.8);
+      opacity: 0;
+    }
+    60% {
+      transform: scale(1.05);
+    }
+    100% {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+
+  /* ── Quiz progress bar: ink-outlined track, striped mint fill ────────── */
+  .progress-track {
+    height: 1.25rem;
+    border: 3px solid var(--color-ink);
+    border-radius: 9999px;
+    background-color: #fff;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 9999px;
+    background-color: var(--color-mint);
+    background-image: repeating-linear-gradient(
+      -45deg,
+      transparent 0 10px,
+      rgba(255, 255, 255, 0.45) 10px 20px
+    );
+    transition: width 500ms ease;
+  }
+
+  /* ── Summary confetti dots (CSS-only, decorative) ───────────────────── */
+  .confetti-dot {
+    position: absolute;
+    top: -12px;
+    width: 10px;
+    height: 10px;
+    border-radius: 9999px;
+    animation: confetti-fall 2.8s ease-in infinite;
+    pointer-events: none;
+  }
+
+  @keyframes confetti-fall {
+    0% {
+      transform: translateY(-10px) rotate(0deg);
+      opacity: 0;
+    }
+    10% {
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(110vh) rotate(540deg);
+      opacity: 0.6;
+    }
+  }
+}
 
 /* Ensure all links and buttons have pointer cursor */
 a,
@@ -32,5 +303,25 @@ button:not(:disabled),
   .avatar-svg .layer-head[animate-idle] {
     animation: none !important;
     transform: none !important;
+  }
+
+  /* Global guard: no wiggle, bounce, confetti, hover lift or press motion. */
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .sticker:hover,
+  .btn-chunky:hover:not(:disabled),
+  .btn-chunky:active:not(:disabled) {
+    transform: none;
+  }
+
+  .confetti-dot {
+    display: none;
   }
 }

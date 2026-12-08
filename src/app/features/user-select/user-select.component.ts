@@ -11,14 +11,14 @@ import AvatarEditorComponent from '../../shared/avatar-editor.component';
   selector: 'app-user-select',
   imports: [RouterLink, SvgAvatarComponent, AvatarEditorComponent],
   template: `
-    <div class="min-h-screen bg-gradient-to-br from-violet-100 via-purple-50 to-amber-50 p-4">
+    <div class="min-h-screen p-4">
       <div class="max-w-4xl mx-auto">
         <!-- Header -->
         <header class="text-center py-8">
-          <h1 class="text-4xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent mb-2">
-            📚 Fiszki Kids
+          <h1 class="title-fun text-4xl sm:text-5xl text-grape rotate-[-2deg] mb-2">
+            <span class="icon-wiggle">📚</span> Fiszki Kids
           </h1>
-          <p class="text-gray-600">Wybierz swój profil lub stwórz nowy!</p>
+          <p class="text-lg text-ink/70">Wybierz swój profil lub stwórz nowy!</p>
         </header>
 
         <!-- User List -->
@@ -27,22 +27,22 @@ import AvatarEditorComponent from '../../shared/avatar-editor.component';
             @for (user of users(); track user.id) {
               <!-- A div, not a button: the edit/delete icons below are themselves buttons and
                    buttons cannot nest. The avatar area stays clickable to select. -->
-              <div class="relative bg-white rounded-2xl p-4 shadow-lg hover:shadow-xl transition-all hover:-translate-y-1 border-2 border-transparent hover:border-violet-300">
+              <div class="relative sticker p-4">
                 @if (confirmDeleteId() === user.id) {
-                  <div class="absolute inset-0 bg-white rounded-2xl flex flex-col items-center justify-center gap-2 p-4 z-10">
-                    <p class="text-sm font-medium text-gray-800 text-center">Usunąć profil {{ user.name }}?</p>
-                    <div class="flex gap-2">
+                  <div class="absolute inset-0 rounded-[1.25rem] bg-paper/95 flex flex-col items-center justify-center gap-3 p-4 z-10">
+                    <p class="text-sm font-bold text-ink text-center">Usunąć profil {{ user.name }}?</p>
+                    <div class="flex flex-col gap-2 w-full">
                       <button
                         type="button"
                         (click)="deleteUser(user.id)"
-                        class="px-3 py-1.5 rounded-lg bg-red-500 text-white text-sm font-bold hover:bg-red-600 transition-colors"
+                        class="btn-chunky btn-coral w-full text-sm px-3 py-2"
                       >
                         Tak, usuń
                       </button>
                       <button
                         type="button"
                         (click)="confirmDeleteId.set(null)"
-                        class="px-3 py-1.5 rounded-lg border border-gray-300 text-gray-700 text-sm font-medium hover:bg-gray-50 transition-colors"
+                        class="btn-chunky btn-chunky-ghost w-full text-sm px-3 py-2"
                       >
                         Anuluj
                       </button>
@@ -55,7 +55,7 @@ import AvatarEditorComponent from '../../shared/avatar-editor.component';
                   (click)="confirmDeleteId.set(user.id)"
                   [attr.aria-label]="'Usuń profil ' + user.name"
                   title="Usuń profil"
-                  class="absolute top-2 left-2 w-8 h-8 flex items-center justify-center rounded-full bg-red-100 text-red-700 hover:bg-red-200 transition-colors"
+                  class="btn-chunky btn-chunky-white absolute top-2 left-2 w-12 h-12 p-1 rounded-full text-lg"
                 >
                   🗑️
                 </button>
@@ -65,17 +65,17 @@ import AvatarEditorComponent from '../../shared/avatar-editor.component';
                   (click)="editUser(user)"
                   [attr.aria-label]="'Edytuj profil ' + user.name"
                   title="Edytuj profil"
-                  class="absolute top-2 right-2 w-8 h-8 flex items-center justify-center rounded-full bg-violet-100 text-violet-700 hover:bg-violet-200 transition-colors"
+                  class="btn-chunky btn-chunky-white absolute top-2 right-2 w-12 h-12 p-1 rounded-full text-lg"
                 >
                   ✏️
                 </button>
 
-                <button (click)="selectUser(user)" class="w-full">
-                  <div class="w-20 h-20 mx-auto mb-3 bg-gradient-to-br from-violet-100 to-purple-100 rounded-full flex items-center justify-center overflow-hidden">
+                <button (click)="selectUser(user)" class="w-full mt-8">
+                  <div class="w-20 h-20 mx-auto mb-3 bg-grape/15 border-[3px] border-ink ring-4 ring-grape/40 rounded-full flex items-center justify-center overflow-hidden">
                     <!-- Unique prefix per profile: clip-path ids are resolved document-wide, so a shared one would make every avatar clip against the first. -->
                     <app-svg-avatar [config]="user.avatarConfig" [idsPrefix]="'u-' + user.id" />
                   </div>
-                  <p class="font-bold text-gray-800 truncate">{{ user.name }}</p>
+                  <p class="font-bold text-ink truncate">{{ user.name }}</p>
                 </button>
               </div>
             }
@@ -87,37 +87,54 @@ import AvatarEditorComponent from '../../shared/avatar-editor.component';
           <div class="text-center">
             <button
               (click)="showCreateForm.set(true)"
-              class="bg-gradient-to-r from-violet-500 to-purple-600 text-white px-8 py-4 rounded-2xl font-bold text-lg shadow-lg hover:shadow-xl transition-all hover:-translate-y-1"
+              class="sticker border-dashed border-4 title-fun text-xl text-grape px-10 py-5"
             >
-              ➕ Stwórz nowy profil
+              <span class="icon-wiggle">➕</span> Stwórz nowy profil
             </button>
           </div>
         }
 
         <!-- Create User Form -->
         @if (showCreateForm()) {
-          <div class="w-full bg-white rounded-3xl p-6 shadow-xl max-w-4xl mx-auto">
-            <h2 class="text-2xl font-bold text-center mb-4 text-gray-800">Nowy profil</h2>
+          <div class="w-full sticker sticker-static p-6 max-w-4xl mx-auto">
+            <h2 class="title-fun text-2xl text-center mb-4 text-ink">Nowy profil</h2>
 
-            <!-- Name Input -->
-            <div class="mb-4">
-              <label for="new-user-name" class="block text-sm font-medium text-gray-700 mb-1">Twoje imię</label>
-              <input
-                id="new-user-name"
-                type="text"
-                [value]="newUserName()"
-                (input)="onNameInput($event)"
-                placeholder="Wpisz swoje imię..."
-                class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-violet-500 focus:outline-none transition-colors"
-              />
+            <!-- Two columns: the live avatar preview on the left, name input and the
+                 randomize button on the right. The trait pickers sit full-width below;
+                 the editor's own randomize button is hidden (see hideRandomize). -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-8 items-center mb-4">
+              <div class="flex justify-center">
+                <!-- The trait editor only draws thumbnails, so this preview is the
+                     only place the player sees the face they are building. -->
+                <div class="w-38 h-38 sm:w-44 sm:h-44 rounded-full bg-grape/15 border-[3px] border-ink ring-4 ring-grape/40 flex items-center justify-center overflow-hidden">
+                  <app-svg-avatar [config]="draftAvatar()" [idsPrefix]="'draft-avatar'" />
+                </div>
+              </div>
+              <div class="flex flex-col gap-3">
+                <div>
+                  <label for="new-user-name" class="block text-sm font-bold text-ink/80 mb-1">Twoje imię</label>
+                  <input
+                    id="new-user-name"
+                    type="text"
+                    [value]="newUserName()"
+                    (input)="onNameInput($event)"
+                    placeholder="Wpisz swoje imię..."
+                    class="input-fun"
+                  />
+                </div>
+                <button type="button" (click)="avatarEditor.randomize()" class="btn-chunky btn-chunky-ghost w-full">
+                  🎲 Losuj wygląd
+                </button>
+              </div>
             </div>
 
-            <!-- Avatar Editor -->
+            <!-- Trait pickers, full width -->
             <div class="mb-4">
-              <p class="text-center text-sm text-gray-600 mb-2">Twój awatar</p>
               <app-avatar-editor
+                #avatarEditor
                 [config]="draftAvatar()"
                 [idsPrefix]="'editor'"
+                [hideRandomize]="true"
                 (changed)="onAvatarChanged($event)"
               />
             </div>
@@ -126,14 +143,14 @@ import AvatarEditorComponent from '../../shared/avatar-editor.component';
             <div class="flex gap-3">
               <button
                 (click)="showCreateForm.set(false)"
-                class="flex-1 px-4 py-3 border-2 border-gray-300 rounded-xl font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+                class="btn-chunky btn-chunky-ghost flex-1"
               >
                 Anuluj
               </button>
               <button
                 (click)="createUser()"
                 [disabled]="!newUserName().trim()"
-                class="flex-1 px-4 py-3 bg-gradient-to-r from-violet-500 to-purple-600 text-white rounded-xl font-bold disabled:opacity-50 disabled:cursor-not-allowed hover:shadow-lg transition-all"
+                class="btn-chunky btn-grape flex-1"
               >
                 Utwórz ✓
               </button>
@@ -143,7 +160,7 @@ import AvatarEditorComponent from '../../shared/avatar-editor.component';
 
         <!-- Leaderboard Link -->
         <div class="text-center mt-8">
-          <a routerLink="/leaderboard" class="text-violet-600 hover:text-violet-800 font-medium">
+          <a routerLink="/leaderboard" class="chip bg-sunshine text-ink transition-transform hover:-translate-y-0.5">
             🏆 Zobacz tablicę wyników
           </a>
         </div>

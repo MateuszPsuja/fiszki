@@ -6,32 +6,40 @@ import { UserService } from '../../core/services/user.service';
   selector: 'app-summary',
   imports: [],
   template: `
-    <div class="min-h-screen bg-gradient-to-br from-violet-100 via-purple-50 to-amber-50 p-4 flex items-center justify-center">
-      <div class="max-w-md w-full bg-white rounded-3xl p-8 shadow-xl text-center">
-        <div class="text-6xl mb-4">🎉</div>
-        <h1 class="text-2xl font-bold text-gray-800 mb-2">Gratulacje!</h1>
-        <p class="text-gray-600 mb-6">Ukończyłeś test!</p>
+    <!-- CSS-only celebration confetti; hidden under prefers-reduced-motion. -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden z-50" aria-hidden="true">
+      <span class="confetti-dot" style="left: 6%;  background: #FFC93C; animation-delay: 0s"></span>
+      <span class="confetti-dot" style="left: 17%; background: #FF6B6B; animation-delay: .5s; width: 12px; height: 12px"></span>
+      <span class="confetti-dot" style="left: 29%; background: #54A0FF; animation-delay: 1s"></span>
+      <span class="confetti-dot" style="left: 41%; background: #2ED573; animation-delay: .3s; width: 8px; height: 8px"></span>
+      <span class="confetti-dot" style="left: 54%; background: #A55EEA; animation-delay: .8s"></span>
+      <span class="confetti-dot" style="left: 66%; background: #FF9F43; animation-delay: .1s; width: 12px; height: 12px"></span>
+      <span class="confetti-dot" style="left: 79%; background: #FF6B6B; animation-delay: .6s"></span>
+      <span class="confetti-dot" style="left: 91%; background: #FFC93C; animation-delay: 1.2s; width: 8px; height: 8px"></span>
+    </div>
 
-        <div class="bg-gradient-to-r from-violet-500 to-purple-600 rounded-2xl p-6 text-white mb-6">
-          <div class="text-4xl font-bold">{{ score() }}%</div>
-          <div class="text-sm opacity-80">Twój wynik</div>
+    <div class="min-h-screen p-4 flex items-center justify-center">
+      <div class="max-w-md w-full sticker sticker-static p-8 text-center">
+        <div class="text-6xl mb-4 icon-wiggle">
+          @if (score() >= 90) { 🏆 } @else if (score() >= 50) { 🎉 } @else { 💪 }
+        </div>
+        <h1 class="title-fun text-3xl text-ink mb-2 rotate-[-1deg]">Gratulacje!</h1>
+        <p class="text-lg text-ink/70 mb-6">Ukończyłeś test!</p>
+
+        <div class="sticker sticker-static bg-sunshine/30 p-6 mb-6">
+          <div class="title-fun text-6xl text-ink leading-none">{{ score() }}%</div>
+          <div class="text-sm font-bold text-ink/70 mt-1">Twój wynik</div>
         </div>
 
-        <div class="grid grid-cols-2 gap-4 mb-6">
-          <div class="bg-gray-50 rounded-xl p-4">
-            <div class="text-2xl font-bold text-violet-600">{{ time() }}</div>
-            <div class="text-xs text-gray-500">Czas</div>
-          </div>
-          <div class="bg-gray-50 rounded-xl p-4">
-            <div class="text-2xl font-bold text-red-500">{{ mistakes() }}</div>
-            <div class="text-xs text-gray-500">Błędy</div>
-          </div>
+        <div class="flex flex-wrap justify-center gap-3 mb-6">
+          <span class="chip bg-sky/20 text-sm px-4 py-2">⏱️ Czas: {{ time() }}</span>
+          <span class="chip bg-coral/25 text-sm px-4 py-2">❌ Błędy: {{ mistakes() }}</span>
         </div>
 
-        <button (click)="goToSubjects()" class="w-full py-3 bg-gradient-to-r from-violet-500 to-purple-600 text-white rounded-xl font-bold hover:shadow-lg transition-all mb-3">
+        <button (click)="goToSubjects()" class="btn-chunky w-full text-lg mb-3">
             Kolejny test
         </button>
-        <button (click)="goHome()" class="w-full py-3 border-2 border-gray-300 rounded-xl font-medium text-gray-700 hover:bg-gray-50 transition-colors">
+        <button (click)="goHome()" class="btn-chunky btn-chunky-ghost w-full">
           Strona główna
         </button>
       </div>

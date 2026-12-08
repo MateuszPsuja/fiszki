@@ -13,48 +13,45 @@ import type { DeckSize } from '../../core/services/subject.service';
   selector: 'app-deck-select',
   imports: [],
   template: `
-    <div class="min-h-screen bg-gradient-to-br from-violet-100 via-purple-50 to-amber-50 p-4">
+    <div class="min-h-screen p-4">
       <div class="max-w-md mx-auto">
         <header class="text-center py-8">
           @if (subject(); as s) {
-            <div class="w-20 h-20 mx-auto rounded-2xl bg-gradient-to-br {{ s.color }} flex items-center justify-center text-4xl mb-3">
-              {{ s.icon }}
+            <div class="w-20 h-20 mx-auto rounded-2xl bg-gradient-to-br {{ s.color }} border-[3px] border-ink shadow-[4px_4px_0_rgba(43,43,58,0.25)] flex items-center justify-center text-4xl mb-3 rotate-[-2deg]">
+              <span class="icon-wiggle">{{ s.icon }}</span>
             </div>
           }
-          <h1 class="text-2xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">
+          <h1 class="title-fun text-2xl sm:text-3xl text-ink">
             Ile słówek chcesz potrenować?
           </h1>
-          <p class="text-gray-600 mt-1">{{ subject()?.namePl }} · {{ totalWords() }} słówek dostępnych</p>
+          <p class="text-ink/70 mt-1">{{ subject()?.namePl }} · {{ totalWords() }} słówek dostępnych</p>
         </header>
 
-        <div class="space-y-3">
+        <div class="space-y-4">
           @for (option of options(); track option.size) {
             <button
               (click)="start(option.size)"
               [disabled]="option.count === 0"
-              class="w-full bg-white rounded-2xl p-5 shadow-lg hover:shadow-xl transition-all hover:-translate-y-1 text-left border-l-4 disabled:opacity-50 disabled:hover:translate-y-0"
-              [class.border-l-green-500]="option.size === 'small'"
-              [class.border-l-yellow-500]="option.size === 'medium'"
-              [class.border-l-red-500]="option.size === 'large'"
+              class="sticker w-full p-5 text-left flex items-center justify-between gap-4 disabled:opacity-50 disabled:hover:translate-y-0"
             >
-              <div class="flex items-center justify-between">
-                <div>
-                  <div class="font-bold text-lg text-gray-800">{{ getLabel(option.size) }}</div>
-                  <div class="text-sm text-gray-500">{{ getDescription(option) }}</div>
-                </div>
-                <div class="text-2xl font-bold"
-                     [class.text-green-600]="option.size === 'small'"
-                     [class.text-yellow-600]="option.size === 'medium'"
-                     [class.text-red-600]="option.size === 'large'">
-                  {{ option.count }}
-                </div>
+              <div class="min-w-0">
+                <div class="title-fun text-xl text-ink">{{ getLabel(option.size) }}</div>
+                <div class="text-sm text-ink/60">{{ getDescription(option) }}</div>
+              </div>
+              <!-- Big count in an accent circle: green / yellow / red kept from the old design. -->
+              <div class="w-14 h-14 shrink-0 rounded-full border-[3px] border-ink flex items-center justify-center title-fun text-2xl shadow-[2px_2px_0_rgba(43,43,58,0.25)]"
+                   [class.bg-mint]="option.size === 'small'"
+                   [class.bg-sunshine]="option.size === 'medium'"
+                   [class.bg-coral]="option.size === 'large'"
+                   [class.text-white]="option.size !== 'medium'">
+                {{ option.count }}
               </div>
             </button>
           }
         </div>
 
         <div class="text-center mt-8">
-          <button (click)="goBack()" class="text-gray-600 hover:text-gray-800 font-medium">← Wróć</button>
+          <button (click)="goBack()" class="btn-chunky btn-chunky-ghost text-sm">← Wróć</button>
         </div>
       </div>
     </div>

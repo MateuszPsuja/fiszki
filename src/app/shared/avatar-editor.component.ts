@@ -49,13 +49,15 @@ const SHAPE_COLS = 'grid-cols-3 sm:grid-cols-4 lg:grid-cols-5';
   template: `
     <div class="flex flex-col gap-3">
       <!-- Randomize -->
-      <button
-        type="button"
-        (click)="randomize()"
-        class="w-full py-2 bg-white border-2 border-violet-300 text-violet-700 rounded-xl font-bold hover:bg-violet-50 transition-colors"
-      >
-        🎲 Losuj wygląd
-      </button>
+      @if (!hideRandomize()) {
+        <button
+          type="button"
+          (click)="randomize()"
+          class="w-full py-2 bg-white border-2 border-violet-300 text-violet-700 rounded-xl font-bold hover:bg-violet-50 transition-colors"
+        >
+          🎲 Losuj wygląd
+        </button>
+      }
 
       <!-- Traits -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-2">
@@ -122,7 +124,14 @@ export default class AvatarEditorComponent {
    * and `helmet-clip` are all resolved by id, so without a unique prefix every
    * avatar clips against the first one rendered.
    */
-  readonly idsPrefix = input.required<string>();
+    readonly idsPrefix = input.required<string>();
+
+    /**
+     * Hides the built-in randomize button. Hosts that place their own randomize
+     * control next to the name field (e.g. the new-profile form's two-column
+     * header) set this and call {@link randomize} themselves.
+     */
+    readonly hideRandomize = input(false);
 
   /** Exposed to the template so the column classes stay in one place. */
   protected readonly SHAPE_COLS = SHAPE_COLS;
