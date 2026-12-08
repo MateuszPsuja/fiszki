@@ -109,6 +109,25 @@ describe('QuizComponent', () => {
     expect(quizService.currentWord()).toBeTruthy();
   });
 
+  it('shows the direction screen again when the quiz is re-entered', () => {
+    startQuiz();
+    expect(component.mode()).toBe('pl-en');
+    const startTime = quizService.state().startTime;
+
+    // Simulate leaving the quiz (Wróć / Kolejny test) and coming back: a fresh
+    // component instance must land on the selection screen, not resume the old
+    // direction. The mode used to be persisted in QuizService and restored in
+    // ngOnInit, which made it impossible to change the direction.
+    fixture.destroy();
+    fixture = TestBed.createComponent(QuizComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    expect(component.mode()).toBeNull();
+    // No auto-resume: the deck must not be (re)started behind the selection screen.
+    expect(quizService.state().startTime).toBe(startTime);
+  });
+
   it('finishes exactly once - saves and navigates a single time', async () => {
     startQuiz();
 

@@ -23,10 +23,6 @@ export class QuizService {
     isComplete: false,
   });
 
-  /** Direction chosen by the player. Owned here (not in a component) so it survives navigation. */
-  private readonly _mode = signal<QuizMode | null>(null);
-  readonly mode = this._mode.asReadonly();
-
   /** Size of the deck when the quiz started - needed for scoring, since `words` shrinks as you answer. */
   private totalWords = 0;
 
@@ -44,10 +40,6 @@ export class QuizService {
   readonly currentWord = signal<VocabularyWord | null>(null);
   readonly progress = signal({ completed: 0, total: 0, mistakes: 0 });
   readonly elapsedTime = signal('00:00');
-
-  setMode(mode: QuizMode): void {
-    this._mode.set(mode);
-  }
 
   startQuiz(words: VocabularyWord[]): void {
     const shuffled = this.shuffleArray([...words]);

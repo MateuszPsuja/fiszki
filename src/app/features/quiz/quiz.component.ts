@@ -273,12 +273,9 @@ export default class QuizComponent implements OnInit, OnDestroy {
       this.deckSize.set(size);
     }
 
-    // Mirror the service state so a re-entered quiz keeps its chosen direction.
-    const existing = this.quizService.mode();
-    if (existing) {
-      this.mode.set(existing);
-      // If data is already loaded, beginQuiz() runs here; otherwise the effect above does it.
-    }
+    // The direction is intentionally NOT restored from any previous run: the
+    // service no longer persists it, so every entry lands on the direction-
+    // selection screen and the player can always (re-)pick 'pl-en' or 'en-pl'.
   }
 
   ngOnDestroy(): void {
@@ -322,7 +319,6 @@ export default class QuizComponent implements OnInit, OnDestroy {
 
   selectMode(mode: QuizMode): void {
     this.mode.set(mode);
-    this.quizService.setMode(mode);
   }
 
   private beginQuiz(): void {
