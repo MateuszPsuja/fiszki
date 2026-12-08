@@ -85,9 +85,11 @@ import type { VocabularyWord } from '../../core/models/subject.model';
               </div>
             </div>
 
-            <!-- Right column: Timer -->
+            <!-- Right column: Timer. tabular-nums gives every digit the same advance
+                 width and min-w reserves room for "MM:SS", so ticking numbers never
+                 resize the chip or shove the rest of the header around. -->
             <div class="flex justify-end shrink-0">
-              <div class="chip bg-sunshine text-ink text-sm sm:text-base">{{ elapsedTime() }}</div>
+              <div class="chip bg-sunshine text-ink text-sm sm:text-base min-w-[5ch] text-center tabular-nums">{{ elapsedTime() }}</div>
             </div>
           </header>
           <div class="mb-6">
