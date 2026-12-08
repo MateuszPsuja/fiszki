@@ -152,6 +152,43 @@ export class SoundService {
     return new Promise(resolve => setTimeout(resolve, this.totalLength(notes) * 1000 + 60));
   }
 
+  /**
+   * Play the "quiz finished" fanfare: a bouncy two-part melody ("ta-da-da-daaah,
+   * ta-da-daaah!") that resolves into a long sustained C-major chord with a
+   * sprinkle of high sparkles - the triumphant celebration on the summary screen.
+   *
+   * Resolves once the sound has finished so callers can sequence audio safely.
+   */
+  playFinish(): Promise<void> {
+    const ctx = this.getContext();
+    if (!ctx) return Promise.resolve();
+
+    // Part 1: rising C-major run into the top note - the first "ta-da".
+    // Part 2: G5 -> C6 echo a beat later - the answering "ta-da-daaah".
+    // Finale: the full chord rings out underneath, quiet but wide.
+    const notes: Note[] = [
+      { freq: 523.25, at: 0, len: 0.12, gain: 0.15 }, // C5
+      { freq: 659.25, at: 0.1, len: 0.12, gain: 0.15 }, // E5
+      { freq: 783.99, at: 0.2, len: 0.12, gain: 0.15 }, // G5
+      { freq: 1046.5, at: 0.3, len: 0.35, gain: 0.16 }, // C6 - the landing note
+      { freq: 783.99, at: 0.75, len: 0.12, gain: 0.14 }, // G5 echo
+      { freq: 1046.5, at: 0.85, len: 0.45, gain: 0.15 }, // C6 echo
+      // Finale chord: the whole arpeggio struck together, sustained.
+      { freq: 523.25, at: 1.45, len: 1.0, gain: 0.08 },
+      { freq: 659.25, at: 1.45, len: 1.0, gain: 0.08 },
+      { freq: 783.99, at: 1.45, len: 1.0, gain: 0.08 },
+      { freq: 1046.5, at: 1.45, len: 1.0, gain: 0.07 },
+      // Sparkles: quiet high tones sprinkled over the chord's attack.
+      { freq: 2093, at: 1.5, len: 0.3, gain: 0.04 },
+      { freq: 2637, at: 1.62, len: 0.3, gain: 0.035 },
+      { freq: 3136, at: 1.76, len: 0.35, gain: 0.03 },
+    ];
+
+    notes.forEach(note => this.tone(ctx, note, 'sine'));
+
+    return new Promise(resolve => setTimeout(resolve, this.totalLength(notes) * 1000 + 80));
+  }
+
   /** Release the audio context (used when a component is destroyed). */
   dispose(): void {
     void this.ctx?.close();

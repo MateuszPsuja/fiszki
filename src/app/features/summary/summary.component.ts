@@ -1,6 +1,7 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, OnDestroy } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
 import { UserService } from '../../core/services/user.service';
+import { SoundService } from '../../core/services/sound.service';
 
 @Component({
   selector: 'app-summary',
@@ -46,10 +47,12 @@ import { UserService } from '../../core/services/user.service';
     </div>
   `,
 })
-export default class SummaryComponent {
+export default class SummaryComponent implements OnDestroy {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private userService = inject(UserService);
+  private soundService = inject(SoundService);
+  private finishTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly score = signal(0);
   readonly time = signal('');
@@ -67,6 +70,19 @@ export default class SummaryComponent {
     this.score.set(state?.score ?? latest?.score ?? 0);
     this.time.set(state?.time ?? latest?.time ?? '00:00');
     this.mistakes.set(state?.mistakes ?? latest?.mistakes ?? 0);
+
+    // Let the confetti land first, then play the celebration fanfare. Once it
+    // has started it is deliberately not cut off on destroy - a lingering
+    // root-singleton AudioContext is negligible.
+    this.finishTimer = setTimeout(() => void this.soundService.playFinish(), 1000);
+  }
+
+  ngOnDestroy(): void {
+    // Only the pending delay is cancelled; an already-playing fanfare runs out.
+    if (this.finishTimer !== null) {
+      clearTimeout(this.finishTimer);
+      this.finishTimer = null;
+    }
   }
 
   goToSubjects(): void {
