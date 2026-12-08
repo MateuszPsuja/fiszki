@@ -1,5 +1,4 @@
 import { Component, signal, inject, computed, effect, OnInit, OnDestroy, ElementRef, viewChild } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { DomSanitizer } from '@angular/platform-browser';
 import type { SafeHtml } from '@angular/platform-browser';
 import { Router, ActivatedRoute } from '@angular/router';
@@ -16,7 +15,7 @@ import type { VocabularyWord } from '../../core/models/subject.model';
 
 @Component({
   selector: 'app-quiz',
-  imports: [CommonModule, SvgAvatarComponent],
+  imports: [SvgAvatarComponent],
   template: `
     <div class="min-h-screen bg-gradient-to-br from-violet-100 via-purple-50 to-amber-50 p-4">
       <div class="max-w-2xl mx-auto">
@@ -47,11 +46,6 @@ import type { VocabularyWord } from '../../core/models/subject.model';
               <div class="font-bold text-lg text-gray-800">Angielski → Polski</div>
             </button>
           </div>
-
-          <button (click)="startQuiz()" [disabled]="mode() === null"
-                  class="w-full py-4 bg-gradient-to-r from-violet-500 to-purple-600 text-white rounded-2xl font-bold text-lg disabled:opacity-50 hover:shadow-xl transition-all">
-            {{ mode() === null ? 'Wybierz tryb nauki' : 'Rozpocznij test ▶' }}
-          </button>
 
         } @else {
           <!-- Step 2: the quiz itself -->
@@ -117,7 +111,7 @@ import type { VocabularyWord } from '../../core/models/subject.model';
                 <h2 class="text-3xl font-bold text-gray-800">{{ displayedWord() }}</h2>
               </div>
               <div class="space-y-4">
-                <input #answerInput type="text" [value]="userAnswer()" (input)="onInput($event)" (keyup.enter)="checkAnswer()" [disabled]="isChecking()" placeholder="{{ answerPlaceholder() }}" class="w-full px-4 py-3 border-2 rounded-xl text-lg focus:outline-none transition-colors" autofocus />
+                <input #answerInput type="text" [value]="userAnswer()" (input)="onInput($event)" (keyup.enter)="checkAnswer()" [disabled]="isChecking()" placeholder="{{ answerPlaceholder() }}" aria-label="{{ answerPlaceholder() }}" class="w-full px-4 py-3 border-2 rounded-xl text-lg focus:outline-none transition-colors" autofocus />
                 <button (click)="checkAnswer()" [disabled]="isChecking() || !userAnswer().trim()" class="w-full py-3 bg-gradient-to-r from-violet-500 to-purple-600 text-white rounded-xl font-bold disabled:opacity-50 hover:shadow-lg transition-all">Sprawdź</button>
                 @if (feedback()) {
                   <div class="p-4 rounded-xl text-center font-medium" [class.bg-green-100]="feedback() === 'correct'" [class.text-green-700]="feedback() === 'correct'" [class.bg-red-100]="feedback() === 'incorrect'" [class.text-red-700]="feedback() === 'incorrect'">
@@ -209,7 +203,7 @@ export default class QuizComponent implements OnInit, OnDestroy {
    * Latches the end-of-quiz transition so `finishQuiz()` can only ever run once.
    *
    * `isComplete` stays true for the rest of the session (nothing clears it until
-   * the next startQuiz/reset), and syncFromService() is called from a mirroring
+   * the next beginQuiz/reset), and syncFromService() is called from a mirroring
    * effect plus a 1s timer - so without this latch every subsequent signal change
    * re-entered finishQuiz(), which saved the result and navigated again in a tight
    * synchronous loop. That pegged the main thread at 100% CPU: the page froze and
@@ -223,6 +217,13 @@ export default class QuizComponent implements OnInit, OnDestroy {
    * poke the service after this component is gone.
    */
   private pendingTimers: number[] = [];
+
+  /**
+   * Set in ngOnDestroy(). Async continuations (promise chains, queued timers)
+   * can still resolve after the component is gone; every path that touches the
+   * service or navigates checks this flag first.
+   */
+  private destroyed = false;
 
   constructor() {
     // The word data arrives via a dynamic import, which can resolve AFTER this
@@ -279,6 +280,7 @@ export default class QuizComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
     this.quizService.stopTimer();
     this.speechService.cancel();
     this.soundService.dispose();
@@ -291,8 +293,14 @@ export default class QuizComponent implements OnInit, OnDestroy {
     this.pendingTimers = [];
   }
 
-  /** setTimeout that is cancelled automatically when the component is destroyed. */
+  /**
+   * setTimeout that is cancelled automatically when the component is destroyed.
+   * Also a no-op once destroyed: promise continuations (e.g. speech finishing)
+   * can resolve after ngOnDestroy() and must not schedule new work.
+   */
   private later(callback: () => void, delayMs: number): void {
+    if (this.destroyed) return;
+
     const id = window.setTimeout(() => {
       this.pendingTimers = this.pendingTimers.filter(t => t !== id);
       callback();
@@ -315,12 +323,11 @@ export default class QuizComponent implements OnInit, OnDestroy {
     this.quizService.setMode(mode);
   }
 
-  startQuiz(): void {
-    if (this.mode() === null) return;
-    this.beginQuiz();
-  }
-
   private beginQuiz(): void {
+    // Defensive latch: the constructor effect already guards on quizStarted, but a
+    // second entry point must never re-arm a running deck.
+    if (this.quizStarted) return;
+
     const words = this.subjectService.getDeckForSubject(this.subjectId, this.deckSize());
     if (words.length === 0) return;
 
@@ -335,8 +342,14 @@ export default class QuizComponent implements OnInit, OnDestroy {
     this.focusAnswer();
   }
 
-  /** Pull the current word/progress/timer out of the service into component signals. */
+  /**
+   * Pull the current word/progress/timer out of the service into component signals.
+   * Bails out once destroyed: a late timer or promise continuation must not poke
+   * a torn-down component (which could otherwise save + navigate from nowhere).
+   */
   private syncFromService(): void {
+    if (this.destroyed) return;
+
     const word = this.quizService.currentWord();
     this.currentWord.set(word);
     this.progress.set(this.quizService.progress());
@@ -433,19 +446,24 @@ export default class QuizComponent implements OnInit, OnDestroy {
     this.feedback.set(null);
     this.isChecking.set(false);
     // Re-read the service immediately instead of waiting for a polling tick.
-    setTimeout(() => {
+    // Routed through later() so the callback is cancelled if we are destroyed
+    // inside this window - a raw setTimeout would otherwise still run.
+    this.later(() => {
       this.syncFromService();
       this.focusAnswer();
     }, 0);
   }
 
   private finishQuiz(): void {
-    // Latch: isComplete stays true until the next startQuiz()/reset(), so every
+    // Latch: isComplete stays true until the next beginQuiz()/reset(), so every
     // later syncFromService() call would otherwise re-run this whole block -
     // saving the result and navigating again, forever. That synchronous loop is
     // what froze the page at the end of a quiz.
     if (this.finished) return;
     this.finished = true;
+
+    // A late continuation must not save or navigate from a destroyed component.
+    if (this.destroyed) return;
 
     const mode = this.mode();
     if (!mode) return;

@@ -1,5 +1,4 @@
 import { Component, input, output, computed, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { DomSanitizer, type SafeHtml } from '@angular/platform-browser';
 import type { AvatarConfig, PreviewKind } from 'angular-avatar-player';
 import {
@@ -46,7 +45,7 @@ const SHAPE_COLS = 'grid-cols-3 sm:grid-cols-4 lg:grid-cols-5';
  */
 @Component({
   selector: 'app-avatar-editor',
-  imports: [CommonModule],
+  imports: [],
   template: `
     <div class="flex flex-col gap-3">
       <!-- Randomize -->

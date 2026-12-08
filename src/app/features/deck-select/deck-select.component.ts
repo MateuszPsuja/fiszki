@@ -1,5 +1,4 @@
 import { Component, signal, inject, effect, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { Router, ActivatedRoute } from '@angular/router';
 import { SubjectService } from '../../core/services/subject.service';
 import type { DeckSize } from '../../core/services/subject.service';
@@ -12,7 +11,7 @@ import type { DeckSize } from '../../core/services/subject.service';
  */
 @Component({
   selector: 'app-deck-select',
-  imports: [CommonModule],
+  imports: [],
   template: `
     <div class="min-h-screen bg-gradient-to-br from-violet-100 via-purple-50 to-amber-50 p-4">
       <div class="max-w-md mx-auto">

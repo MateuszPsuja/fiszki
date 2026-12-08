@@ -1,5 +1,4 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import type { AvatarConfig } from 'angular-avatar-player';
 import { SvgAvatarComponent } from 'angular-avatar-player';
@@ -16,7 +15,7 @@ import AvatarEditorComponent from '../../shared/avatar-editor.component';
  */
 @Component({
   selector: 'app-profile-edit',
-  imports: [CommonModule, AvatarEditorComponent, SvgAvatarComponent],
+  imports: [AvatarEditorComponent, SvgAvatarComponent],
   template: `
     <div class="min-h-screen bg-gradient-to-br from-violet-100 via-purple-50 to-amber-50 p-4">
       <div class="max-w-3xl mx-auto">

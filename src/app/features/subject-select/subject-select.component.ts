@@ -1,12 +1,11 @@
 import { Component, signal, inject, effect } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { Router, ActivatedRoute } from '@angular/router';
 import { SubjectService, needsDeckSelection } from '../../core/services/subject.service';
 import type { Subject } from '../../core/models/subject.model';
 
 @Component({
   selector: 'app-subject-select',
-  imports: [CommonModule],
+  imports: [],
   template: `
     <div class="min-h-screen bg-gradient-to-br from-violet-100 via-purple-50 to-amber-50 p-4">
       <div class="max-w-4xl mx-auto">

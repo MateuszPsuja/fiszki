@@ -1,12 +1,11 @@
 import { Component, inject, computed, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { SvgAvatarComponent } from 'angular-avatar-player';
 import { UserService } from '../../core/services/user.service';
 
 @Component({
   selector: 'app-leaderboard',
-  imports: [CommonModule, SvgAvatarComponent],
+  imports: [SvgAvatarComponent],
   template: `
     <div class="min-h-screen bg-gradient-to-br from-violet-100 via-purple-50 to-amber-50 p-4">
       <div class="max-w-2xl mx-auto">

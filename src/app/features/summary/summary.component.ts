@@ -1,10 +1,10 @@
 import { Component, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { Router, ActivatedRoute } from '@angular/router';
+import { UserService } from '../../core/services/user.service';
 
 @Component({
   selector: 'app-summary',
-  imports: [CommonModule],
+  imports: [],
   template: `
     <div class="min-h-screen bg-gradient-to-br from-violet-100 via-purple-50 to-amber-50 p-4 flex items-center justify-center">
       <div class="max-w-md w-full bg-white rounded-3xl p-8 shadow-xl text-center">
@@ -41,16 +41,24 @@ import { Router, ActivatedRoute } from '@angular/router';
 export default class SummaryComponent {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
+  private userService = inject(UserService);
 
   readonly score = signal(0);
   readonly time = signal('');
   readonly mistakes = signal(0);
 
   constructor() {
+    // Prefer the result handed over by the quiz navigation; when the page is
+    // opened directly (bookmark, refresh, typed URL) there is no navigation
+    // state, so fall back to the player's most recent persisted result instead
+    // of rendering an empty 0% / 00:00 card.
     const state = history.state;
-    this.score.set(state?.score ?? 0);
-    this.time.set(state?.time ?? '00:00');
-    this.mistakes.set(state?.mistakes ?? 0);
+    const userId = this.route.snapshot.paramMap.get('userId');
+    const latest = userId ? this.userService.getUserStats(userId).history[0] : undefined;
+
+    this.score.set(state?.score ?? latest?.score ?? 0);
+    this.time.set(state?.time ?? latest?.time ?? '00:00');
+    this.mistakes.set(state?.mistakes ?? latest?.mistakes ?? 0);
   }
 
   goToSubjects(): void {

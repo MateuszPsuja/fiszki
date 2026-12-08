@@ -1,5 +1,4 @@
-import { Component, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, signal, computed, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { SvgAvatarComponent } from 'angular-avatar-player';
 import type { AvatarConfig } from 'angular-avatar-player';
@@ -10,7 +9,7 @@ import AvatarEditorComponent from '../../shared/avatar-editor.component';
 
 @Component({
   selector: 'app-user-select',
-  imports: [CommonModule, RouterLink, SvgAvatarComponent, AvatarEditorComponent],
+  imports: [RouterLink, SvgAvatarComponent, AvatarEditorComponent],
   template: `
     <div class="min-h-screen bg-gradient-to-br from-violet-100 via-purple-50 to-amber-50 p-4">
       <div class="max-w-4xl mx-auto">
@@ -71,11 +70,12 @@ import AvatarEditorComponent from '../../shared/avatar-editor.component';
 
             <!-- Name Input -->
             <div class="mb-4">
-              <label class="block text-sm font-medium text-gray-700 mb-1">Twoje imię</label>
+              <label for="new-user-name" class="block text-sm font-medium text-gray-700 mb-1">Twoje imię</label>
               <input
+                id="new-user-name"
                 type="text"
                 [value]="newUserName()"
-                (input)="newUserName.set($any($event.target).value)"
+                (input)="onNameInput($event)"
                 placeholder="Wpisz swoje imię..."
                 class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-violet-500 focus:outline-none transition-colors"
               />
@@ -121,7 +121,15 @@ import AvatarEditorComponent from '../../shared/avatar-editor.component';
   `,
 })
 export default class UserSelectComponent {
-  readonly users = signal<UserProfile[]>([]);
+  private userService = inject(UserService);
+  private router = inject(Router);
+
+  /**
+   * Live view of the saved profiles. Derived from the service signal instead of
+   * a local copy: UserService loads synchronously from localStorage, so there is
+   * nothing to wait for, and a copy could only ever drift out of sync.
+   */
+  readonly users = computed(() => this.userService.users());
   readonly showCreateForm = signal(false);
   readonly newUserName = signal('');
 
@@ -137,20 +145,6 @@ export default class UserSelectComponent {
     ...defaultAvatarTraits(),
   });
 
-  constructor(
-    private userService: UserService,
-    private router: Router,
-  ) {
-    this.loadUsers();
-  }
-
-  private loadUsers(): void {
-    // Small delay to ensure service is initialized
-    setTimeout(() => {
-      this.users.set(this.userService.users());
-    }, 0);
-  }
-
   selectUser(user: UserProfile): void {
     this.userService.setActiveUser(user);
     this.router.navigate(['/subjects', user.id]);
@@ -164,6 +158,11 @@ export default class UserSelectComponent {
   /** Apply an edit from the avatar editor. */
   onAvatarChanged(config: AvatarConfig): void {
     this.draftAvatar.set(config);
+  }
+
+  /** Typed handler for the name field (avoids `$any` in the template). */
+  onNameInput(event: Event): void {
+    this.newUserName.set((event.target as HTMLInputElement).value);
   }
 
   createUser(): void {
