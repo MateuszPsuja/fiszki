@@ -2,6 +2,8 @@
 
 Aplikacja do nauki słówek angielskich dla dzieci — w formie fiszek z quizami, avatarami i wymową.
 
+**Live demo:** https://mateuszpsuja.github.io/fiszki/
+
 ![Fiszki – ekran profilów](docs/screenshots/users.png)
 ![Fiszki – quiz](docs/screenshots/quiz.png)
 ![Fiszki – leaderboard](docs/screenshots/leaderboard.png)
