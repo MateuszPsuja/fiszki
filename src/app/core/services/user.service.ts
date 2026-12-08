@@ -76,6 +76,13 @@ export class UserService {
     if (this.activeUser()?.id === id) {
       this.setActiveUser(null);
     }
+
+    // Purge the deleted user's stats too. `setItem` (not `removeItem`) so
+    // other users' records survive; an empty `{}` is harmless.
+    const all = { ...this.allStats() };
+    delete all[id];
+    this.allStats.set(all);
+    this.storage.setItem(this.STATS_KEY, all);
   }
 
   setActiveUser(user: UserProfile | null): void {

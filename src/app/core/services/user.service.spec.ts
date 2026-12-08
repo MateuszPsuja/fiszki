@@ -159,3 +159,68 @@ describe('UserService.getLeaderboard', () => {
     expect(u2entry?.totalQuizzes).toBe(0);
   });
 });
+
+describe('UserService.deleteUser', () => {
+  let service: UserService;
+  let storage: FakeStorage;
+  let user: UserProfile;
+
+  beforeEach(() => {
+    TestBed.resetTestingModule();
+    storage = new FakeStorage();
+    TestBed.configureTestingModule({
+      providers: [{ provide: StorageService, useValue: storage }],
+    });
+    service = TestBed.inject(UserService);
+    user = service.createUser('Ada', avatar('a1', 'Ada'));
+  });
+
+  it('removes the profile from users() and from storage', () => {
+    service.deleteUser(user.id);
+
+    expect(service.users().find(u => u.id === user.id)).toBeUndefined();
+    const stored = storage.store.get('users') as UserProfile[] | undefined;
+    expect(stored?.find(u => u.id === user.id)).toBeUndefined();
+  });
+
+  it('removes the user\'s stats from allStats() and from storage, keeping others intact', () => {
+    const other = service.createUser('Bo', avatar('a2', 'Bo'));
+    service.saveQuizResult(user.id, 's1', 80, 0, '01:00', 'pl-en', ['a']);
+    service.saveQuizResult(other.id, 's1', 60, 0, '01:00', 'pl-en', ['a']);
+
+    service.deleteUser(user.id);
+
+    expect(service.allStats()[user.id]).toBeUndefined();
+    const stored = storage.store.get('user-stats') as Record<string, UserStats> | undefined;
+    expect(stored?.[user.id]).toBeUndefined();
+    expect(stored?.[other.id]?.subjectScores['s1'].bestScore).toBe(60);
+  });
+
+  it('clears activeUser() and the stored active id when deleting the active user', () => {
+    expect(service.activeUser()?.id).toBe(user.id);
+
+    service.deleteUser(user.id);
+
+    expect(service.activeUser()).toBeNull();
+    expect(storage.store.get('active-user')).toBeNull();
+  });
+
+  it('leaves activeUser() untouched when deleting a non-active user', () => {
+    const other = service.createUser('Bo', avatar('a2', 'Bo'));
+    service.setActiveUser(other);
+
+    service.deleteUser(user.id);
+
+    expect(service.activeUser()?.id).toBe(other.id);
+  });
+
+  it('removes the deleted user from getLeaderboard()', () => {
+    const other = service.createUser('Bo', avatar('a2', 'Bo'));
+    service.saveQuizResult(user.id, 's1', 90, 0, '01:00', 'pl-en', ['a']);
+    service.saveQuizResult(other.id, 's1', 60, 0, '01:00', 'pl-en', ['a']);
+
+    service.deleteUser(user.id);
+
+    expect(service.getLeaderboard().find(e => e.user.id === user.id)).toBeUndefined();
+  });
+});

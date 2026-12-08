@@ -25,9 +25,40 @@ import AvatarEditorComponent from '../../shared/avatar-editor.component';
         @if (users().length > 0 && !showCreateForm()) {
           <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 mb-8">
             @for (user of users(); track user.id) {
-              <!-- A div, not a button: the edit icon below is itself a button and
+              <!-- A div, not a button: the edit/delete icons below are themselves buttons and
                    buttons cannot nest. The avatar area stays clickable to select. -->
               <div class="relative bg-white rounded-2xl p-4 shadow-lg hover:shadow-xl transition-all hover:-translate-y-1 border-2 border-transparent hover:border-violet-300">
+                @if (confirmDeleteId() === user.id) {
+                  <div class="absolute inset-0 bg-white rounded-2xl flex flex-col items-center justify-center gap-2 p-4 z-10">
+                    <p class="text-sm font-medium text-gray-800 text-center">Usunąć profil {{ user.name }}?</p>
+                    <div class="flex gap-2">
+                      <button
+                        type="button"
+                        (click)="deleteUser(user.id)"
+                        class="px-3 py-1.5 rounded-lg bg-red-500 text-white text-sm font-bold hover:bg-red-600 transition-colors"
+                      >
+                        Tak, usuń
+                      </button>
+                      <button
+                        type="button"
+                        (click)="confirmDeleteId.set(null)"
+                        class="px-3 py-1.5 rounded-lg border border-gray-300 text-gray-700 text-sm font-medium hover:bg-gray-50 transition-colors"
+                      >
+                        Anuluj
+                      </button>
+                    </div>
+                  </div>
+                }
+                <!-- Delete profile: top-left, mirrors the edit button top-right. -->
+                <button
+                  type="button"
+                  (click)="confirmDeleteId.set(user.id)"
+                  [attr.aria-label]="'Usuń profil ' + user.name"
+                  title="Usuń profil"
+                  class="absolute top-2 left-2 w-8 h-8 flex items-center justify-center rounded-full bg-red-100 text-red-700 hover:bg-red-200 transition-colors"
+                >
+                  🗑️
+                </button>
                 <!-- Edit profile: opens /profile/:userId, which owns the name and avatar editor. -->
                 <button
                   type="button"
@@ -132,6 +163,7 @@ export default class UserSelectComponent {
   readonly users = computed(() => this.userService.users());
   readonly showCreateForm = signal(false);
   readonly newUserName = signal('');
+  readonly confirmDeleteId = signal<string | null>(null);
 
   /**
    * Avatar being designed for the profile about to be created.
@@ -153,6 +185,12 @@ export default class UserSelectComponent {
   /** Open the profile editor for an existing player. */
   editUser(user: UserProfile): void {
     this.router.navigate(['/profile', user.id]);
+  }
+
+  /** Delete a profile (and its stats) after the inline confirm. */
+  deleteUser(id: string): void {
+    this.userService.deleteUser(id);
+    this.confirmDeleteId.set(null);
   }
 
   /** Apply an edit from the avatar editor. */
